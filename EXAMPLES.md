@@ -410,9 +410,9 @@ Stack Alphabet: Z0, A, B
 **Why DPDA rejects `abba`:** with no centre marker, the machine cannot see the
 midpoint. DPDA mode prefers input-consuming moves, so it pushes the entire string
 and only reaches the ε-guess after the input is gone — too late to match anything.
-Nondeterminism is genuinely required here. Note the determinism checker still calls
-this machine "deterministic": its conflicts are all *soft*, which is a statement
-about executability, not about recognising the same language.
+Nondeterminism is genuinely required here. Note the determinism checker lists
+only *soft* conflicts for this machine: DPDA mode can run it, but it is still
+nondeterministic, and DPDA mode recognises a smaller language.
 
 ### Example 5: aⁱbʲcᵏ where i=j or j=k
 

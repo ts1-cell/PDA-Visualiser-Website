@@ -7,13 +7,9 @@ import React from 'react';
 interface InputTapeProps {
   input: string;
   position: number;
-  /** Shown when several branches sit at different positions. */
-  spread?: number[];
 }
 
-export const InputTape: React.FC<InputTapeProps> = ({ input, position, spread }) => {
-  const heads = new Set(spread ?? [position]);
-
+export const InputTape: React.FC<InputTapeProps> = ({ input, position }) => {
   return (
     <div className="viz-panel">
       <div className="viz-panel-header">
@@ -32,7 +28,7 @@ export const InputTape: React.FC<InputTapeProps> = ({ input, position, spread })
           <div className="tape-container">
             {input.split('').map((char, index) => {
               const consumed = index < position;
-              const isHead = heads.has(index);
+              const isHead = index === position;
               return (
                 <div
                   key={index}

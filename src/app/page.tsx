@@ -93,7 +93,7 @@ export default function Home() {
     mode,
   });
 
-  const { trace, step, frontier } = simulation;
+  const { trace, frontier, selectedBranch } = simulation;
 
   const loadExample = useCallback((key: string) => {
     const example = exampleByKey[key];
@@ -119,7 +119,7 @@ export default function Home() {
 
   const saveConfig = useCallback(() => {
     if (definition === null) return;
-    const json = serialiseDefinition(definition, testInput);
+    const json = serialiseDefinition(definition, testInput, mode);
     const blob = new Blob([json], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -127,7 +127,7 @@ export default function Home() {
     a.download = `${name.replace(/\s+/g, '-')}.pda.json`;
     a.click();
     URL.revokeObjectURL(url);
-  }, [definition, testInput, name]);
+  }, [definition, testInput, mode, name]);
 
   const loadConfig = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -135,14 +135,14 @@ export default function Home() {
     const reader = new FileReader();
     reader.onload = evt => {
       try {
-        const { definition: loaded, testString } = parseDefinitionFile(
+        const { definition: loaded, testString, mode: loadedMode } = parseDefinitionFile(
           evt.target?.result as string
         );
         setName(loaded.name);
         setDraft(toDraft(loaded));
         setTransitions([...loaded.transitions]);
         setTestInput(testString);
-        setMode('dpda');
+        setMode(loadedMode);
         setSelectedExample('');
       } catch (err) {
         alert(`Failed to load: ${String(err)}`);
@@ -321,11 +321,11 @@ export default function Home() {
               trace={trace}
               frontier={frontier}
               mode={mode}
-              selectedBranch={simulation.selectedBranch}
+              selectedBranch={selectedBranch}
               onSelectBranch={simulation.selectBranch}
               initialStackSymbol={definition?.initialStackSymbol ?? null}
             />
-            <InputTape input={testInput} position={step?.maxInputPosition ?? 0} />
+            <InputTape input={testInput} position={trace?.nodes[selectedBranch ?? 0].config.inputPosition ?? 0} />
           </div>
 
           {/* Above the controls on purpose: an error disables Play, and the reason
@@ -349,6 +349,7 @@ export default function Home() {
                   value={testInput}
                   onChange={e => setTestInput(e.target.value)}
                   placeholder="Type input string"
+                  aria-label="Input string"
                 />
               </div>
               <PlaybackControls simulation={simulation} disabled={hasErrors} />

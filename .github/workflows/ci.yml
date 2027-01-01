@@ -32,3 +32,9 @@ jobs:
 
       - name: Production build
         run: npm run build
+
+      - name: Browser tests
+        run: |
+          npm start &
+          timeout 60 sh -c 'until curl -sf -o /dev/null localhost:3000; do sleep 1; done'
+          npm run test:browser

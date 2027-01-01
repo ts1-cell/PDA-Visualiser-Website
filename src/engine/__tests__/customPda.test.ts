@@ -273,10 +273,11 @@ describe('silent-failure cases are warned about', () => {
 describe('save and load round-trip', () => {
   it('preserves a custom machine exactly', () => {
     const definition = parseDraft(draft, rows([['q0', 'a', 'Z0', 'AZ0', 'q1']]), 'round trip');
-    const json = serialiseDefinition(definition, 'aab');
+    const json = serialiseDefinition(definition, 'aab', 'npda');
     const loaded = parseDefinitionFile(json);
     assert.deepEqual(loaded.definition, definition);
     assert.equal(loaded.testString, 'aab');
+    assert.equal(loaded.mode, 'npda');
   });
 
   it('reads a legacy file with no ids, marker or acceptance mode', () => {
@@ -289,11 +290,32 @@ describe('save and load round-trip', () => {
       transitions: [{ from: 'q0', read: 'a', pop: 'Z0', push: 'AZ0', to: 'q0' }],
       testString: 'aabb',
     });
-    const { definition } = parseDefinitionFile(legacy);
+    const { definition, mode } = parseDefinitionFile(legacy);
+    assert.equal(mode, 'dpda');
     assert.equal(definition.transitions[0].id, 't0');
     assert.equal(definition.initialStackSymbol, 'Z0');
     assert.equal(definition.acceptance, 'final-state');
     assert.deepEqual(definition.states, ['q0', 'q1', 'q2']);
+  });
+
+  it('keeps a start state that is not listed first', () => {
+    const file = { states: ['q0', 'q1*'], startState: 'q1', transitions: [] };
+    const { definition } = parseDefinitionFile(JSON.stringify(file));
+    const edited = parseDraft(toDraft(definition), definition.transitions, definition.name);
+    assert.equal(edited.startState, 'q1');
+    assert.deepEqual(edited.acceptStates, ['q1']);
+  });
+
+  it('gives every loaded transition its own id', () => {
+    const row = { id: 't1', from: 'q0', read: 'a', pop: 'ε', push: 'ε', to: 'q0' };
+    const file = { states: ['q0'], transitions: [row, row, { ...row, id: '' }] };
+    const { definition } = parseDefinitionFile(JSON.stringify(file));
+    assert.equal(new Set(definition.transitions.map(t => t.id)).size, 3);
+  });
+
+  it('rejects a file whose start state is not listed', () => {
+    const file = { states: ['q0'], startState: 'q9', transitions: [] };
+    assert.throws(() => parseDefinitionFile(JSON.stringify(file)), /Start state "q9"/);
   });
 
   it('rejects a file with no transitions array', () => {

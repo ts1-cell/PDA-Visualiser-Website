@@ -30,10 +30,9 @@ function withTransitions(
 }
 
 describe('determinism checking', () => {
-  it('passes the DPDA examples', () => {
+  it('finds no hard conflict in the DPDA examples', () => {
     for (const key of ['balanced', 'anbn', 'palindrome']) {
       const report = analyseDeterminism(exampleByKey[key].definition);
-      assert.equal(report.isDeterministic, true, `${key} was flagged nondeterministic`);
       assert.ok(
         report.conflicts.every(c => c.kind === 'soft'),
         `${key} reported a hard conflict`
@@ -71,9 +70,14 @@ describe('determinism checking', () => {
         ['q0', 'ε', 'Z0', 'Z0', 'q1'],
       ])
     );
-    assert.equal(report.isDeterministic, true);
+    assert.equal(report.isDeterministic, false);
     assert.equal(report.conflicts.length, 1);
     assert.equal(report.conflicts[0].kind, 'soft');
+  });
+
+  it('does not call the wwᴿ machine deterministic', () => {
+    const report = analyseDeterminism(exampleByKey.evenPalindrome.definition);
+    assert.equal(report.isDeterministic, false);
   });
 
   it('treats an epsilon pop as overlapping every concrete pop', () => {

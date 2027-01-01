@@ -82,8 +82,6 @@ export interface TraceStep {
   step: number;
   /** Indices into `SimulationTrace.nodes`. */
   frontier: number[];
-  /** Highest input position reached by any branch in this frontier. */
-  maxInputPosition: number;
 }
 
 export type SimulationVerdict = 'accepted' | 'rejected' | 'incomplete';
@@ -121,7 +119,7 @@ export interface SimulationLimits {
 }
 
 export const DEFAULT_LIMITS: SimulationLimits = {
-  maxSteps: 500,
+  maxSteps: 2000,
   maxNodes: 20000,
   maxFrontier: 400,
   maxStackDepth: 400,
@@ -140,9 +138,10 @@ export interface ValidationIssue {
 /**
  * A pair of transitions that overlap on the same (state, read, pop) trigger.
  *
- * `hard` means two input-consuming transitions compete, which is true
- * nondeterminism. `soft` means an epsilon move competes with a consuming move;
- * DPDA mode resolves those by giving epsilon lower priority.
+ * `hard` means two input-consuming or two epsilon moves compete, so DPDA mode has
+ * no rule to choose. `soft` means an epsilon move competes with a consuming move;
+ * DPDA mode runs those by giving epsilon lower priority. Either kind makes the
+ * machine nondeterministic under the formal definition.
  */
 export interface DeterminismConflict {
   kind: 'hard' | 'soft';

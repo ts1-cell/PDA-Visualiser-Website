@@ -84,6 +84,7 @@ export const StateDiagram: React.FC<StateDiagramProps> = ({
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     renderDiagram({
       ctx,
+      fontFamily: getComputedStyle(canvas).fontFamily,
       width: rect.width,
       height: rect.height,
       layout,
@@ -96,6 +97,11 @@ export const StateDiagram: React.FC<StateDiagramProps> = ({
   useEffect(() => {
     drawRef.current = draw;
   }, [draw]);
+
+  // The first paint can land before the web font does.
+  useEffect(() => {
+    document.fonts.ready.then(() => drawRef.current());
+  }, []);
 
   // `theme` is not read by draw itself; it is a dependency so a toggle repaints.
   useEffect(() => {

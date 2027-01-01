@@ -2,7 +2,7 @@
 // save/load. Keeping this out of the components means the 'q2*' accept-marker
 // syntax is defined in exactly one place.
 
-import type { AcceptanceMode, PDADefinition, Transition } from '../types/pda';
+import type { AcceptanceMode, ExecutionMode, PDADefinition, Transition } from '../types/pda';
 import { stripAcceptMarker } from '../engine';
 
 export interface DefinitionDraft {
@@ -75,24 +75,27 @@ export function nextTransitionId(transitions: readonly Transition[]): string {
 interface SerialisedPDA extends Omit<PDADefinition, 'transitions'> {
   transitions: Transition[];
   testString?: string;
+  mode?: ExecutionMode;
 }
 
 export function serialiseDefinition(
   definition: PDADefinition,
-  testString: string
+  testString: string,
+  mode: ExecutionMode
 ): string {
-  const payload: SerialisedPDA = { ...definition, testString };
+  const payload: SerialisedPDA = { ...definition, testString, mode };
   return JSON.stringify(payload, null, 2);
 }
 
 export interface LoadResult {
   definition: PDADefinition;
   testString: string;
+  mode: ExecutionMode;
 }
 
 /**
  * Parses a saved config. Accepts files written by earlier versions, which had no
- * transition ids, no bottom-marker field and no acceptance mode.
+ * transition ids, no bottom-marker field, no acceptance mode and no execution mode.
  */
 export function parseDefinitionFile(text: string): LoadResult {
   const data = JSON.parse(text) as Partial<SerialisedPDA> & {
@@ -106,9 +109,19 @@ export function parseDefinitionFile(text: string): LoadResult {
     throw new Error('File has no transitions array.');
   }
 
-  const states = data.states.map(stripAcceptMarker);
+  const listed = data.states.map(stripAcceptMarker);
+  const startState =
+    typeof data.startState === 'string' && data.startState.length > 0
+      ? stripAcceptMarker(data.startState)
+      : listed[0];
+  if (!listed.includes(startState)) {
+    throw new Error(`Start state "${startState}" is not in the states array.`);
+  }
+  // The editor treats the first listed state as the start state.
+  const states = [startState, ...listed.filter(s => s !== startState)];
   const transitions: Transition[] = data.transitions.map((t, i) => ({
-    id: typeof t.id === 'string' && t.id.length > 0 ? t.id : `t${i}`,
+    // Renumbered rather than trusted: a repeated id would make two rows act as one.
+    id: `t${i}`,
     from: String(t.from ?? ''),
     read: String(t.read ?? 'ε'),
     pop: String(t.pop ?? 'ε'),
@@ -129,10 +142,7 @@ export function parseDefinitionFile(text: string): LoadResult {
       inputAlphabet: Array.isArray(data.inputAlphabet) ? data.inputAlphabet : [],
       stackAlphabet: Array.isArray(data.stackAlphabet) ? data.stackAlphabet : [],
       transitions,
-      startState:
-        typeof data.startState === 'string' && data.startState.length > 0
-          ? stripAcceptMarker(data.startState)
-          : states[0],
+      startState,
       acceptStates: Array.isArray(data.acceptStates)
         ? data.acceptStates.map(stripAcceptMarker)
         : data.states.filter(s => s.endsWith('*')).map(stripAcceptMarker),
@@ -145,5 +155,6 @@ export function parseDefinitionFile(text: string): LoadResult {
       acceptance,
     },
     testString: typeof data.testString === 'string' ? data.testString : '',
+    mode: data.mode === 'npda' ? 'npda' : 'dpda',
   };
 }

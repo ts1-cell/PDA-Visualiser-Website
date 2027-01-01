@@ -73,10 +73,10 @@ export const AnalysisPanel: React.FC<AnalysisPanelProps> = ({
         <div className="issue-block info">
           <h4>Soft Conflicts (ε-priority resolved)</h4>
           <p className="issue-explanation">
-            These ε-moves compete with consuming moves. DPDA mode follows the
-            consuming move when input remains and the ε-move at end of input, which
-            is the standard convention and lets many textbook DPDAs work without
-            being flagged. Be aware NPDA mode may accept a larger language.
+            These ε-moves compete with consuming moves, which a strict DPDA does not
+            allow. DPDA mode here still runs them by taking the consuming move first
+            and the ε-move only when none applies. NPDA mode may accept a larger
+            language.
           </p>
           {softConflicts.map((conflict, i) => (
             <div key={i} className="issue-item">

@@ -32,16 +32,19 @@ export const TransitionEditor: React.FC<TransitionEditorProps> = ({
     setFormData(prev => ({ ...prev, [key]: value }));
 
   const add = () => {
-    if (!formData.from || !formData.to) return;
+    // `read` is left alone: a space can be a real input symbol.
+    const from = formData.from.trim();
+    const to = formData.to.trim();
+    if (!from || !to) return;
     onUpdate([
       ...transitions,
       {
         id: nextTransitionId(transitions),
-        from: formData.from,
+        from,
         read: formData.read || 'ε',
-        pop: formData.pop || 'ε',
-        push: formData.push || 'ε',
-        to: formData.to,
+        pop: formData.pop.trim() || 'ε',
+        push: formData.push.trim() || 'ε',
+        to,
       },
     ]);
     setFormData({ from: '', read: '', pop: '', push: '', to: '' });
@@ -59,6 +62,7 @@ export const TransitionEditor: React.FC<TransitionEditorProps> = ({
           type="text"
           className="form-input"
           placeholder="From state"
+          aria-label="From state"
           value={formData.from}
           onChange={e => set('from', e.target.value)}
         />
@@ -67,6 +71,7 @@ export const TransitionEditor: React.FC<TransitionEditorProps> = ({
           type="text"
           className="form-input"
           placeholder="Read (ε)"
+          aria-label="Read symbol"
           value={formData.read}
           onChange={e => set('read', e.target.value)}
         />
@@ -75,6 +80,7 @@ export const TransitionEditor: React.FC<TransitionEditorProps> = ({
           type="text"
           className="form-input"
           placeholder="Pop (ε)"
+          aria-label="Pop symbol"
           value={formData.pop}
           onChange={e => set('pop', e.target.value)}
         />
@@ -83,6 +89,7 @@ export const TransitionEditor: React.FC<TransitionEditorProps> = ({
           type="text"
           className="form-input"
           placeholder="Push (ε)"
+          aria-label="Push symbols"
           value={formData.push}
           onChange={e => set('push', e.target.value)}
         />
@@ -91,6 +98,7 @@ export const TransitionEditor: React.FC<TransitionEditorProps> = ({
           type="text"
           className="form-input"
           placeholder="To state"
+          aria-label="To state"
           value={formData.to}
           onChange={e => set('to', e.target.value)}
         />
