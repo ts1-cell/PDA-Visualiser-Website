@@ -46,7 +46,7 @@ Stack Alphabet: Z0, A
 | 1 | `(())` | ACCEPTED | 5 steps | Properly nested |
 | 2 | `()()` | ACCEPTED | 5 steps | Two pairs |
 | 3 | `((()))` | ACCEPTED | 7 steps | Three nested |
-| 4 | `(()` | REJECTED | 4 steps | Missing `)` |
+| 4 | `(()` | REJECTED | 3 steps | Missing `)` |
 | 5 | `())` | REJECTED | 3 steps | Extra `)` |
 | 6 | `)(` | REJECTED | 1 step | Wrong order |
 
@@ -76,14 +76,14 @@ Stack Alphabet: Z0, A
 
 | # | Input | Expected | Steps | Notes |
 |---|-------|----------|-------|-------|
-| 1 | `aabb` | ACCEPTED | 6 steps | 2 a's, 2 b's |
-| 2 | `aaabbb` | ACCEPTED | 8 steps | 3 a's, 3 b's |
-| 3 | `ab` | ACCEPTED | 4 steps | 1 a, 1 b |
-| 4 | `aaaabbbb` | ACCEPTED | 10 steps | 4 a's, 4 b's |
-| 5 | `aaab` | REJECTED | 5 steps | Unequal count |
-| 6 | `aabbcc` | REJECTED | 6 steps | Extra `c` |
+| 1 | `aabb` | ACCEPTED | 5 steps | 2 a's, 2 b's |
+| 2 | `aaabbb` | ACCEPTED | 7 steps | 3 a's, 3 b's |
+| 3 | `ab` | ACCEPTED | 3 steps | 1 a, 1 b |
+| 4 | `aaaabbbb` | ACCEPTED | 9 steps | 4 a's, 4 b's |
+| 5 | `aaab` | REJECTED | 4 steps | Unequal count |
+| 6 | `aabbcc` | REJECTED | 5 steps | Extra `c` |
 | 7 | `abab` | REJECTED | 3 steps | Mixed order |
-| 8 | `bbaa` | REJECTED | 1 step | Wrong order |
+| 8 | `bbaa` | REJECTED | 0 steps | Wrong order |
 
 ---
 
@@ -116,13 +116,13 @@ Stack Alphabet: Z0, A, B
 
 | # | Input | Expected | Steps | Notes |
 |---|-------|----------|-------|-------|
-| 1 | `abcba` | ACCEPTED | 7 steps | `ab` + `c` + `ba` |
-| 2 | `aacaa` | ACCEPTED | 5 steps | `a` + `c` + `a` |
-| 3 | `abacaba` | ACCEPTED | 9 steps | `aba` + `c` + `aba` |
-| 4 | `bccb` | ACCEPTED | 6 steps | `b` + `c` + `b` |
-| 5 | `abcd` | REJECTED | 5 steps | No `c` marker |
-| 6 | `abccba` | REJECTED | 7 steps | Two `c`'s |
-| 7 | `abc` | REJECTED | 4 steps | Missing second half |
+| 1 | `abcba` | ACCEPTED | 6 steps | `ab` + `c` + `ba` |
+| 2 | `aacaa` | ACCEPTED | 6 steps | `aa` + `c` + `aa` |
+| 3 | `abacaba` | ACCEPTED | 8 steps | `aba` + `c` + `aba` |
+| 4 | `bccb` | REJECTED | 2 steps | Second `c` has no move |
+| 5 | `abcd` | REJECTED | 3 steps | `d` is not in the alphabet |
+| 6 | `abccba` | REJECTED | 3 steps | Two `c`'s |
+| 7 | `abc` | REJECTED | 3 steps | Missing second half |
 | 8 | `cba` | REJECTED | 2 steps | Wrong order |
 
 ---
@@ -239,6 +239,7 @@ Stack Alphabet: Z0
 ```
 δ(q0, a, Z0) → (q0, Z0)
 δ(q0, b, Z0) → (q1, Z0)
+δ(q0, ε, Z0) → (q2, ε)
 δ(q1, b, Z0) → (q1, Z0)
 δ(q1, ε, Z0) → (q2, ε)
 ```
@@ -271,8 +272,10 @@ Stack Alphabet: Z0, A, B
 **Transitions (add manually):**
 ```
 δ(q0, 0, Z0) → (q0, AZ0)
+δ(q0, 0, A)  → (q0, AA)
 δ(q0, 0, B)  → (q0, ε)
 δ(q0, 1, Z0) → (q0, BZ0)
+δ(q0, 1, B)  → (q0, BB)
 δ(q0, 1, A)  → (q0, ε)
 δ(q0, ε, Z0) → (q2, ε)
 ```
@@ -347,7 +350,7 @@ q0         | a    | Z0  | AZ0  | q0
 
 When testing any PDA:
 
-- [ ] Configuration saved (clicked "Update Configuration")
+- [ ] Configuration entered (changes apply as you type)
 - [ ] Transitions added and visible in list
 - [ ] Test string entered correctly
 - [ ] Canvas shows correct state names
@@ -365,7 +368,7 @@ For usage instructions, see **[README.md](./README.md)**
 
 These need NPDA mode. Run them in both modes to compare the results.
 
-### Example 4: wwᴿ, Even-Length Palindromes
+### Example 9: wwᴿ, Even-Length Palindromes
 
 **Click:** "wwᴿ Even Palindrome" example card · **Mode:** NPDA
 
@@ -408,7 +411,7 @@ anything. This machine needs nondeterminism. The determinism checker lists only
 *soft* conflicts for it: DPDA mode can run it, but it is still nondeterministic, and
 DPDA mode recognises a smaller language.
 
-### Example 5: aⁱbʲcᵏ where i=j or j=k
+### Example 10: aⁱbʲcᵏ where i=j or j=k
 
 **Click:** "aⁱbʲcᵏ (i=j or j=k)" example card · **Mode:** NPDA
 
