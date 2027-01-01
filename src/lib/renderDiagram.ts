@@ -26,7 +26,7 @@ export interface DiagramState {
   accepted: ReadonlySet<string>;
   /** States whose branch died here. */
   dead: ReadonlySet<string>;
-  /** Transitions used to reach the current frontier. */
+  /** Transitions that fired on this step. */
   activeTransitions: ReadonlySet<string>;
 }
 
@@ -40,6 +40,8 @@ export interface RenderOptions {
   definition: PDADefinition;
   colors: DiagramColors;
   state: DiagramState;
+  /** How far this step's dots are along their edges, 0 to 1. 1 draws no dots. */
+  progress: number;
 }
 
 // Sizes are in layout units; the whole drawing is then scaled to fit the canvas.
@@ -68,6 +70,18 @@ function apexOf(from: Point, to: Point, offset: number): Point {
     x: (from.x + to.x) / 2 - ((to.y - from.y) / dist) * offset,
     y: (from.y + to.y) / 2 + ((to.x - from.x) / dist) * offset,
   };
+}
+
+/** Point at `t` on a Bezier curve of any degree (de Casteljau). */
+function pointOnCurve(points: Point[], t: number): Point {
+  if (points.length === 1) return points[0];
+  return pointOnCurve(
+    points.slice(1).map((p, i) => ({
+      x: points[i].x + (p.x - points[i].x) * t,
+      y: points[i].y + (p.y - points[i].y) * t,
+    })),
+    t
+  );
 }
 
 /** Where an edge's labels go: above a self-loop, on a straight edge, outside a bowed one. */
@@ -114,19 +128,19 @@ function drawArrowHead(
 /** Draws stacked labels with a backing plate so they stay readable over edges. */
 function drawLabels(
   ctx: CanvasRenderingContext2D,
-  lines: string[],
+  edge: Edge,
   box: Box,
-  color: string,
+  fired: ReadonlySet<string>,
   colors: DiagramColors,
   fontSize: number
 ): void {
   ctx.fillStyle = colors.surface;
   ctx.fillRect(box.left, box.top, box.width, box.height);
 
-  ctx.fillStyle = color;
-  lines.forEach((line, i) => {
+  edge.transitions.forEach((t, i) => {
+    ctx.fillStyle = fired.has(t.id) ? colors.accent : colors.text;
     ctx.fillText(
-      line,
+      formatTransitionLabel(t),
       box.left + box.width / 2,
       box.top + 3 + fontSize * LINE_HEIGHT * (i + 0.5)
     );
@@ -204,6 +218,7 @@ export function renderDiagram({
   definition,
   colors,
   state,
+  progress,
 }: RenderOptions): void {
   ctx.clearRect(0, 0, width, height);
   ctx.fillStyle = colors.surface;
@@ -246,6 +261,8 @@ export function renderDiagram({
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
 
+  const dots: Point[] = [];
+
   // Edges first so nodes sit on top of them.
   edges.forEach((edge, i) => {
     const from = positions[edge.from];
@@ -256,15 +273,24 @@ export function renderDiagram({
     ctx.lineWidth = isActive ? 2.4 : 1.4;
     ctx.strokeStyle = stroke;
     ctx.beginPath();
+    let dot: Point;
 
     if (edge.selfLoop) {
       const endX = from.x + RADIUS * 0.62;
       const endY = from.y - RADIUS * 0.82;
       const controlX = endX + RADIUS;
       const controlY = from.y - LOOP_CONTROL;
-      ctx.moveTo(from.x - RADIUS * 0.62, endY);
-      ctx.bezierCurveTo(
-        from.x - RADIUS * 1.62, controlY, controlX, controlY, endX, endY
+      const startX = from.x - RADIUS * 0.62;
+      ctx.moveTo(startX, endY);
+      ctx.bezierCurveTo(startX - RADIUS, controlY, controlX, controlY, endX, endY);
+      dot = pointOnCurve(
+        [
+          { x: startX, y: endY },
+          { x: startX - RADIUS, y: controlY },
+          { x: controlX, y: controlY },
+          { x: endX, y: endY },
+        ],
+        progress
       );
       ctx.stroke();
       drawArrowHead(ctx, endX, endY, Math.atan2(endY - controlY, endX - controlX), stroke, 10);
@@ -275,25 +301,32 @@ export function renderDiagram({
       const endAngle = Math.atan2(to.y - control.y, to.x - control.x);
       const endX = to.x - Math.cos(endAngle) * (RADIUS + 3);
       const endY = to.y - Math.sin(endAngle) * (RADIUS + 3);
-      ctx.moveTo(
-        from.x + Math.cos(startAngle) * RADIUS,
-        from.y + Math.sin(startAngle) * RADIUS
-      );
+      const start = {
+        x: from.x + Math.cos(startAngle) * RADIUS,
+        y: from.y + Math.sin(startAngle) * RADIUS,
+      };
+      ctx.moveTo(start.x, start.y);
+      dot = pointOnCurve([start, control, { x: endX, y: endY }], progress);
       ctx.quadraticCurveTo(control.x, control.y, endX, endY);
       ctx.stroke();
       drawArrowHead(ctx, endX, endY, endAngle, stroke, 11);
     }
 
-    drawLabels(
-      ctx,
-      edge.transitions.map(formatTransitionLabel),
-      boxes[i],
-      isActive ? colors.accent : colors.text,
-      colors,
-      fontSize
-    );
+    if (isActive && progress < 1) dots.push(dot);
+    drawLabels(ctx, edge, boxes[i], state.activeTransitions, colors, fontSize);
   });
 
   drawNodes(ctx, definition, positions, colors, state, fontSize, fontFamily);
+
+  // Dots last, so they pass over labels.
+  for (const { x, y } of dots) {
+    ctx.beginPath();
+    ctx.arc(x, y, 7, 0, Math.PI * 2);
+    ctx.fillStyle = colors.accent;
+    ctx.fill();
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = colors.text;
+    ctx.stroke();
+  }
   ctx.restore();
 }

@@ -22,6 +22,9 @@ interface StateDiagramProps {
   state: DiagramState;
   /** Only used to force a redraw when the palette changes. */
   theme: string;
+  stepIndex: number;
+  /** Playback time per step; the movement always finishes inside it. */
+  stepMs: number;
 }
 
 const COLOR_KEYS: Array<keyof DiagramColors> = [
@@ -48,16 +51,21 @@ export const StateDiagram: React.FC<StateDiagramProps> = ({
   definition,
   state,
   theme,
+  stepIndex,
+  stepMs,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const retryRef = useRef(0);
   /** Lets the zero-size retry below call the latest draw without a cyclic dep. */
   const drawRef = useRef<() => void>(() => {});
+  /** The step being drawn, the one before it, and when the move between them began. */
+  const moveRef = useRef({ stepIndex, state, from: state, startedAt: -Infinity });
   const layout = useMemo(() => computeLayout(definition), [definition]);
 
   const draw = useCallback(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
+    cancelAnimationFrame(retryRef.current);
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
@@ -78,6 +86,11 @@ export const StateDiagram: React.FC<StateDiagramProps> = ({
       canvas.height = pixelHeight;
     }
 
+    // While a dot travels, states keep their old highlight; it changes on arrival.
+    const { from, startedAt } = moveRef.current;
+    const duration = stepMs * 0.7;
+    const progress = Math.min((performance.now() - startedAt) / duration, 1);
+
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     renderDiagram({
       ctx,
@@ -87,9 +100,11 @@ export const StateDiagram: React.FC<StateDiagramProps> = ({
       layout,
       definition,
       colors: readColors(),
-      state,
+      state: progress < 1 ? { ...from, activeTransitions: state.activeTransitions } : state,
+      progress,
     });
-  }, [definition, layout, state]);
+    if (progress < 1) retryRef.current = requestAnimationFrame(() => drawRef.current());
+  }, [definition, layout, state, stepMs]);
 
   useEffect(() => {
     drawRef.current = draw;
@@ -102,9 +117,20 @@ export const StateDiagram: React.FC<StateDiagramProps> = ({
 
   // `theme` is not read by draw itself; it is a dependency so a toggle repaints.
   useEffect(() => {
+    const move = moveRef.current;
+    if (stepIndex !== move.stepIndex) {
+      // Only a single step forward moves; jumps and steps back show at once.
+      const animate =
+        stepIndex === move.stepIndex + 1 &&
+        !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      move.from = move.state;
+      move.startedAt = animate ? performance.now() : -Infinity;
+      move.stepIndex = stepIndex;
+    }
+    move.state = state;
     draw();
     return () => cancelAnimationFrame(retryRef.current);
-  }, [draw, theme]);
+  }, [draw, theme, state, stepIndex]);
 
   useEffect(() => {
     const canvas = canvasRef.current;

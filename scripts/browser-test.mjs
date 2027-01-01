@@ -159,6 +159,18 @@ async function testPlayback(page) {
   check('stack grew after reading "("', stackAfterFwd.length === 2,
     JSON.stringify(stackAfterFwd));
 
+  // q0 loops to itself here, so without movement the picture would not change.
+  const pixels = `document.querySelector('canvas.state-canvas').toDataURL()`;
+  await page.evaluate(clickByText('.playback-buttons button', 'Forward'));
+  await page.evaluate(`new Promise(r => setTimeout(r, 100))`);
+  const moving = await page.evaluate(pixels);
+  await page.evaluate(`new Promise(r => setTimeout(r, 500))`);
+  const settled = await page.evaluate(pixels);
+  check('a dot travels along the arrow during a step', moving !== settled);
+  await page.evaluate(`new Promise(r => setTimeout(r, 200))`);
+  check('the diagram settles after the step', settled === await page.evaluate(pixels));
+  await page.evaluate(clickByText('.playback-buttons button', 'Back'));
+
   // Step backward is the capability the old build could not do at all.
   await page.evaluate(clickByText('.playback-buttons button', 'Back'));
   const back = await page.evaluate(stepNum);

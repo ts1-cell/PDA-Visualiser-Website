@@ -211,9 +211,11 @@ export default function Home() {
     () =>
       new Set(
         frontier
+          // Dead branches stay in the frontier, but they moved on an earlier step.
+          .filter(i => trace?.nodes[i].depth === stepIndex)
           .flatMap(i => (trace?.nodes[i].via ? [trace.nodes[i].via!.id] : []))
       ),
-    [trace, frontier]
+    [trace, frontier, stepIndex]
   );
 
   const analysis = (
@@ -339,6 +341,8 @@ export default function Home() {
                   definition={definition}
                   state={{ active: activeStates, accepted: acceptedStates, dead: deadStates, activeTransitions: activeTransitionIds }}
                   theme={theme}
+                  stepIndex={stepIndex}
+                  stepMs={simulation.speedMs}
                 />
               )}
             </div>
