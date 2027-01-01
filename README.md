@@ -47,7 +47,7 @@ Open [http://localhost:3000](http://localhost:3000).
 |---|---|
 | `npm run dev` | Development server |
 | `npm run build` | Production build |
-| `npm test` | Engine test suite (71 tests) |
+| `npm test` | Engine test suite (73 tests) |
 | `npm run test:browser` | Browser test suite (64 checks) |
 | `npm run typecheck` | TypeScript with no emit |
 | `npm run lint` | ESLint |

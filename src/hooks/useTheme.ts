@@ -2,37 +2,31 @@
 
 // Theme switcher with system-setting support.
 
-import { useCallback, useState } from 'react';
+import { useCallback, useSyncExternalStore } from 'react';
 
 export type Theme = 'light' | 'dark';
 
-/** Reads the stored or system preference. Returns 'dark' during SSR-safe fallback. */
-function preferredTheme(): Theme {
-  if (typeof window === 'undefined') return 'dark';
-  const stored = localStorage.getItem('theme');
-  if (stored === 'dark' || stored === 'light') return stored;
-  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+// The `data-theme` attribute is the single source of truth. The inline script in
+// `layout.tsx` sets it from the stored or system preference before first paint.
+function subscribe(onChange: () => void) {
+  const observer = new MutationObserver(onChange);
+  observer.observe(document.documentElement, { attributeFilter: ['data-theme'] });
+  return () => observer.disconnect();
 }
 
-/**
- * The inline script in `layout.tsx` sets `data-theme` before first paint, so the
- * attribute is already correct by the time React hydrates. Reading it in a lazy
- * initialiser therefore needs no effect and produces no flash of the wrong theme.
- */
+const getTheme = (): Theme =>
+  document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
+
+/** Hydration must match the server's markup, which is always dark. */
+const getServerTheme = (): Theme => 'dark';
+
 export function useTheme() {
-  const [theme, setTheme] = useState<Theme>(() =>
-    typeof document === 'undefined'
-      ? 'dark'
-      : ((document.documentElement.dataset.theme as Theme | undefined) ?? preferredTheme())
-  );
+  const theme = useSyncExternalStore(subscribe, getTheme, getServerTheme);
 
   const toggleTheme = useCallback(() => {
-    setTheme(current => {
-      const next = current === 'dark' ? 'light' : 'dark';
-      document.documentElement.dataset.theme = next;
-      localStorage.setItem('theme', next);
-      return next;
-    });
+    const next = getTheme() === 'dark' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = next;
+    localStorage.setItem('theme', next);
   }, []);
 
   return { theme, toggleTheme };

@@ -32,12 +32,15 @@ export function useKeyboard({
       const typing =
         target.tagName === 'INPUT' ||
         target.tagName === 'TEXTAREA' ||
+        target.tagName === 'SELECT' ||
         target.isContentEditable;
       if (typing || event.ctrlKey || event.metaKey || event.altKey) return;
 
       const handlers = handlersRef.current;
       switch (event.key) {
         case ' ':
+          // Space is how a focused button is pressed; leave it to the browser.
+          if (target.tagName === 'BUTTON') return;
           event.preventDefault();
           handlers.onTogglePlay?.();
           break;
