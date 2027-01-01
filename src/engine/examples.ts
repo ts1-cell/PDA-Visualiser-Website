@@ -62,7 +62,7 @@ const balanced: Example = {
 const anbn: Example = {
   key: 'anbn',
   mode: 'dpda',
-  description: 'aⁿbⁿ — equal a’s then b’s',
+  description: 'aⁿbⁿ: equal a’s then b’s',
   testString: 'aabb',
   alsoTry: ['aaabbb', 'aab', 'ab'],
   definition: {
@@ -87,7 +87,7 @@ const anbn: Example = {
 const palindrome: Example = {
   key: 'palindrome',
   mode: 'dpda',
-  description: 'wcwᴿ — palindrome with a centre marker',
+  description: 'wcwᴿ: palindrome with a centre marker',
   testString: 'abcba',
   alsoTry: ['aacaa', 'abcab', 'c'],
   definition: {
@@ -125,7 +125,7 @@ const palindrome: Example = {
 const evenPalindrome: Example = {
   key: 'evenPalindrome',
   mode: 'npda',
-  description: 'wwᴿ — even palindromes, midpoint guessed',
+  description: 'wwᴿ: even palindromes, midpoint guessed',
   testString: 'abba',
   alsoTry: ['aabbaa', 'abab', 'ab', ''],
   definition: {

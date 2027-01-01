@@ -23,7 +23,7 @@ export const StepLog: React.FC<StepLogProps> = ({ trace, path }) => {
           <span className="step-log-title">Step Log</span>
         </div>
         <div className="step-log-content">
-          <p className="step-note">No trace yet — load an example or define a machine.</p>
+          <p className="step-note">No trace yet. Load an example or define a machine.</p>
         </div>
       </div>
     );
@@ -46,7 +46,7 @@ export const StepLog: React.FC<StepLogProps> = ({ trace, path }) => {
   }
 
   if (lines.length === 0 && trace.steps.length > 0) {
-    lines.push('Root configuration — no transitions taken yet.');
+    lines.push('Root configuration: no transitions taken yet.');
   }
 
   return (

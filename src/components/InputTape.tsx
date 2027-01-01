@@ -22,7 +22,7 @@ export const InputTape: React.FC<InputTapeProps> = ({ input, position }) => {
       <div className="viz-panel-content">
         {input.length === 0 ? (
           <span className="tape-note">
-            Empty input — the machine still runs its ε-moves.
+            Empty input. The machine still runs its ε-moves.
           </span>
         ) : (
           <div className="tape-container">

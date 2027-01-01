@@ -133,13 +133,13 @@ function finalise(
   if (acceptingNode !== null) {
     verdict = 'accepted';
     const branches = mode === 'npda' ? ' on one of the explored branches' : '';
-    message = `Accepted — reached ${nodes[acceptingNode].config.state} with all input consumed${branches}.`;
+    message = `Accepted: reached ${nodes[acceptingNode].config.state} with all input consumed${branches}.`;
   } else if (haltReason === 'exhausted' && truncated) {
     // Ran out of frontier, but only because a bound abandoned live branches.
     // Claiming rejection here would assert something never actually checked.
     verdict = 'incomplete';
     message =
-      'Stopped — a branch grew past the stack or ε-cycle bound, so the input ' +
+      'Stopped: a branch grew past the stack or ε-cycle bound, so the input ' +
       'could not be decided. The input may be too long, or the machine may loop.';
   } else if (haltReason === 'exhausted') {
     verdict = 'rejected';
@@ -151,12 +151,12 @@ function finalise(
       const node = stalled[0];
       const remaining = input.slice(node.config.inputPosition);
       message = remaining
-        ? `Rejected — no transition from ${node.config.state} on "${remaining[0]}" with ${
+        ? `Rejected: no transition from ${node.config.state} on "${remaining[0]}" with ${
             node.config.stack[node.config.stack.length - 1] ?? 'an empty stack'
           } on top.`
-        : `Rejected — input consumed but ${node.config.state} is not an accepting configuration.`;
+        : `Rejected: input consumed but ${node.config.state} is not an accepting configuration.`;
     } else {
-      message = 'Rejected — every branch reached a dead end without accepting.';
+      message = 'Rejected: every branch reached a dead end without accepting.';
     }
   } else {
     verdict = 'incomplete';
@@ -164,8 +164,8 @@ function finalise(
       haltReason === 'max-steps'
         ? `Stopped after ${steps.length - 1} steps without deciding. The input may be too long, or the machine may loop.`
         : haltReason === 'max-frontier'
-        ? 'Stopped — too many simultaneous branches to keep exploring.'
-        : 'Stopped — the execution tree grew past the exploration limit.';
+        ? 'Stopped: too many simultaneous branches to keep exploring.'
+        : 'Stopped: the execution tree grew past the exploration limit.';
   }
 
   if (mode === 'dpda' && nondeterminismAt !== null) {

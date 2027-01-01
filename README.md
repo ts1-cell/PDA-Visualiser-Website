@@ -9,11 +9,11 @@ Built with Next.js and TypeScript.
 
 ## Features
 
-- **Dual execution modes.** DPDA follows a single path; NPDA explores every branch
+- **Two execution modes.** DPDA follows a single path; NPDA explores every branch
   in parallel, each with its own stack.
 - **Static determinism checking.** Reports which transitions compete and whether the
   conflict is resolvable in DPDA mode.
-- **Full playback control.** Step forward, step backward, play, pause, jump to end,
+- **Playback control.** Step forward, step backward, play, pause, jump to end,
   reset, adjustable speed, and a scrubber over the whole run.
 - Layered state diagram with active-state highlighting and `read, pop → push` labels.
 - Per-branch stack visualisation with a branch selector in NPDA mode.
@@ -26,9 +26,9 @@ Built with Next.js and TypeScript.
 
 - Next.js 16 (App Router), React 19, TypeScript
 - HTML5 Canvas for the state diagram
-- Hand-written CSS design system — no CSS framework and no PostCSS plugins
+- Hand-written CSS, with no CSS framework and no PostCSS plugins
 
-Runtime dependencies are just `next`, `react`, `react-dom`, and `lucide-react`.
+Runtime dependencies are `next`, `react`, `react-dom`, and `lucide-react`.
 Both test suites are built on tooling already present (`tsc`, Node's test runner,
 and the system Chrome), so no test framework or browser driver is installed.
 
@@ -54,13 +54,13 @@ Open [http://localhost:3000](http://localhost:3000).
 
 `npm test` compiles the engine with `tsconfig.test.json` into `.test-build/` and runs
 Node's built-in test runner. The engine is pure TypeScript with no React or DOM
-dependency, which is what makes this possible without a test framework.
+dependency, so no test framework is needed.
 
 `npm run test:browser` needs a dev server already running (`npm run dev` in another
-terminal). It drives the system Chrome or Edge (set `CHROME_PATH` to
-use another binary) over the DevTools Protocol via
-`scripts/cdp.mjs`, covering what the engine tests cannot: canvas painting, click
-handling, playback timing, theme repaint, keyboard shortcuts and hydration.
+terminal). It drives the system Chrome or Edge over the DevTools Protocol via
+`scripts/cdp.mjs`. Set `CHROME_PATH` to use another binary. It covers what the engine
+tests cannot: canvas painting, click handling, playback timing, theme repaint,
+keyboard shortcuts and hydration.
 
 ## DPDA vs NPDA
 
@@ -76,12 +76,12 @@ soon as any branch reaches an accepting configuration.
 The determinism checker distinguishes two kinds of conflict. Either one means the
 machine is not a DPDA in the formal sense:
 
-- **Hard** — two consuming moves on the same `(state, read, pop)`, or two ε-moves on
+- **Hard**: two consuming moves on the same `(state, read, pop)`, or two ε-moves on
   the same stack top. Nothing can choose between them, so DPDA mode cannot run the
   machine faithfully.
-- **Soft** — an ε-move competing with a consuming move, run using the priority rule
+- **Soft**: an ε-move competing with a consuming move, run using the priority rule
   above. Not a strict DPDA, and DPDA mode can accept a *smaller* language than NPDA
-  mode would. The `wwᴿ` example demonstrates exactly this: DPDA rejects `abba`,
+  mode would. The `wwᴿ` example shows this: DPDA rejects `abba`,
   NPDA accepts it.
 
 ## Defining a PDA
@@ -98,7 +98,7 @@ Transitions follow the usual notation:
 - Pushes are written top-symbol-first: pushing `AZ0` leaves `Z0` at the bottom of the
   stack and `A` on top.
 - The bottom marker defaults to `Z0`. Clear the field for a machine that starts with
-  a genuinely empty stack.
+  an empty stack.
 
 ### Acceptance modes
 
@@ -134,12 +134,12 @@ src/
 ```
 
 `simulate()` returns the entire execution tree up front as an immutable trace, so
-playback is just an index into it. That is what makes step-backward, pause and
-live speed changes work without any risk of desynchronising the view.
+playback is an index into it. Step-backward, pause and live speed changes therefore
+cannot desynchronise the view.
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE).
 
 ## Known Limitations
 

@@ -1,22 +1,22 @@
-#  PDA Visualiser — Example Data & Test Cases
+# PDA Visualiser: Example Data and Test Cases
 
-> **Complete reference for testing the PDA Visualiser with sample configurations and expected results.**
+Sample configurations for testing the PDA Visualiser, with expected results.
 
 ---
 
 ## How to Use This File
 
-1. **Copy the configuration** from any example below
-2. **Paste into the app** (or click pre-loaded examples)
-3. **Enter the test string**
-4. **Click ▶ Play**
-5. **Verify the result** matches expected output
+1. Copy the configuration from any example below
+2. Paste into the app (or click pre-loaded examples)
+3. Enter the test string
+4. Click ▶ Play
+5. Check that the result matches expected output
 
 ---
 
 ##  Pre-loaded Examples (Built-in)
 
-These are already available in the app — just click the example cards!
+These are built into the app. Click an example card to load one.
 
 ### Example 1: Balanced Parentheses
 
@@ -30,9 +30,6 @@ States: q0, q2*
 Input Alphabet: (, )
 Stack Alphabet: Z0, A
 ```
-
-> `q1` used to be listed here but no transition ever referenced it. It has been
-> removed; the app now warns about unreachable states.
 
 **Transitions:**
 ```
@@ -132,7 +129,7 @@ Stack Alphabet: Z0, A, B
 
 ## Manual Configuration Examples
 
-Use these to practice creating custom PDAs!
+Use these to practise creating custom PDAs.
 
 ### Example 4: Even Number of a's
 
@@ -360,18 +357,15 @@ When testing any PDA:
 
 ---
 
-**Happy Testing!**
-
 For usage instructions, see **[README.md](./README.md)**
 
 ---
 
 ## Nondeterministic Examples (NPDA mode)
 
-These need NPDA mode. They are the clearest demonstration of what the two modes
-differ on, so they are worth running in **both** modes to compare.
+These need NPDA mode. Run them in both modes to compare the results.
 
-### Example 4: wwᴿ — Even-Length Palindromes
+### Example 4: wwᴿ, Even-Length Palindromes
 
 **Click:** "wwᴿ Even Palindrome" example card · **Mode:** NPDA
 
@@ -401,7 +395,7 @@ Stack Alphabet: Z0, A, B
 
 | Input | NPDA | DPDA | Note |
 |---|---|---|---|
-| `abba` | ACCEPTED | REJECTED | the whole point of the example |
+| `abba` | ACCEPTED | REJECTED | DPDA mode never guesses the midpoint in time |
 | `aabbaa` | ACCEPTED | REJECTED | |
 | `""` | ACCEPTED | ACCEPTED | w = ε |
 | `abab` | REJECTED | REJECTED | not a palindrome |
@@ -409,10 +403,10 @@ Stack Alphabet: Z0, A, B
 
 **Why DPDA rejects `abba`:** with no centre marker, the machine cannot see the
 midpoint. DPDA mode prefers input-consuming moves, so it pushes the entire string
-and only reaches the ε-guess after the input is gone — too late to match anything.
-Nondeterminism is genuinely required here. Note the determinism checker lists
-only *soft* conflicts for this machine: DPDA mode can run it, but it is still
-nondeterministic, and DPDA mode recognises a smaller language.
+and only reaches the ε-guess after the input is gone, which is too late to match
+anything. This machine needs nondeterminism. The determinism checker lists only
+*soft* conflicts for it: DPDA mode can run it, but it is still nondeterministic, and
+DPDA mode recognises a smaller language.
 
 ### Example 5: aⁱbʲcᵏ where i=j or j=k
 
@@ -462,5 +456,5 @@ Stack Alphabet: Z0, A, B
 
 **Why this one is a *hard* conflict:** two ε-moves leave `q0` on the same stack top,
 one per disjunct. No priority rule distinguishes them, so the determinism checker
-reports the machine as nondeterministic and DPDA mode cannot run it faithfully. This
-is the standard proof-by-example that DPDAs are strictly weaker than NPDAs.
+reports the machine as nondeterministic and DPDA mode cannot run it faithfully. No
+DPDA recognises this language.
