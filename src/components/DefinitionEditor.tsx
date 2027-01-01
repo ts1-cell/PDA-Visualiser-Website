@@ -2,7 +2,7 @@
 
 // Configuration panel for states, alphabets, bottom marker and acceptance mode.
 
-import React from 'react';
+import React, { useId } from 'react';
 
 import type { AcceptanceMode } from '../types/pda';
 import type { DefinitionDraft } from '../lib/definition';
@@ -18,6 +18,7 @@ export const DefinitionEditor: React.FC<DefinitionEditorProps> = ({
   onUpdate,
   onClear,
 }) => {
+  const formId = useId();
   const set = (key: keyof DefinitionDraft, value: string | AcceptanceMode) =>
     onUpdate({ ...draft, [key]: value });
 
@@ -31,8 +32,9 @@ export const DefinitionEditor: React.FC<DefinitionEditorProps> = ({
       </div>
 
       <div className="form-group">
-        <label className="form-label">States (comma-separated)</label>
+        <label className="form-label" htmlFor={`${formId}-states`}>States (comma-separated)</label>
         <input
+          id={`${formId}-states`}
           type="text"
           className="form-input"
           value={draft.states}
@@ -46,8 +48,9 @@ export const DefinitionEditor: React.FC<DefinitionEditorProps> = ({
       </div>
 
       <div className="form-group">
-        <label className="form-label">Input Alphabet</label>
+        <label className="form-label" htmlFor={`${formId}-input`}>Input Alphabet</label>
         <input
+          id={`${formId}-input`}
           type="text"
           className="form-input"
           value={draft.inputAlphabet}
@@ -57,8 +60,9 @@ export const DefinitionEditor: React.FC<DefinitionEditorProps> = ({
       </div>
 
       <div className="form-group">
-        <label className="form-label">Stack Alphabet</label>
+        <label className="form-label" htmlFor={`${formId}-stack`}>Stack Alphabet</label>
         <input
+          id={`${formId}-stack`}
           type="text"
           className="form-input"
           value={draft.stackAlphabet}
@@ -68,8 +72,9 @@ export const DefinitionEditor: React.FC<DefinitionEditorProps> = ({
       </div>
 
       <div className="form-group">
-        <label className="form-label">Initial Stack Symbol (bottom marker)</label>
+        <label className="form-label" htmlFor={`${formId}-marker`}>Initial Stack Symbol (bottom marker)</label>
         <input
+          id={`${formId}-marker`}
           type="text"
           className="form-input"
           value={draft.initialStackSymbol}
@@ -80,8 +85,9 @@ export const DefinitionEditor: React.FC<DefinitionEditorProps> = ({
       </div>
 
       <div className="form-group">
-        <label className="form-label">Acceptance Mode</label>
+        <label className="form-label" htmlFor={`${formId}-acceptance`}>Acceptance Mode</label>
         <select
+          id={`${formId}-acceptance`}
           className="form-select"
           value={draft.acceptance}
           onChange={e => set('acceptance', e.target.value as AcceptanceMode)}

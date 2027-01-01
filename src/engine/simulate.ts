@@ -140,7 +140,7 @@ function finalise(
     verdict = 'incomplete';
     message =
       'Stopped — a branch grew past the stack or ε-cycle bound, so the input ' +
-      'could not be decided. The machine may loop or push without limit here.';
+      'could not be decided. The input may be too long, or the machine may loop.';
   } else if (haltReason === 'exhausted') {
     verdict = 'rejected';
     const last = steps[steps.length - 1];
@@ -162,7 +162,7 @@ function finalise(
     verdict = 'incomplete';
     message =
       haltReason === 'max-steps'
-        ? `Stopped after ${steps.length - 1} steps without deciding. The machine may loop on this input.`
+        ? `Stopped after ${steps.length - 1} steps without deciding. The input may be too long, or the machine may loop.`
         : haltReason === 'max-frontier'
         ? 'Stopped — too many simultaneous branches to keep exploring.'
         : 'Stopped — the execution tree grew past the exploration limit.';
@@ -199,8 +199,8 @@ interface Selection {
  * NPDA follows every applicable move, producing a branching tree.
  *
  * DPDA follows exactly one. Consuming moves take priority over epsilon moves —
- * the standard convention that lets a PDA use an epsilon move as its
- * end-of-input accept step without being nondeterministic. If more than one move
+ * this simulator's rule, which lets a PDA use an epsilon move as its
+ * end-of-input accept step. A strict DPDA would not allow the overlap at all. If more than one move
  * survives that filter the machine is not deterministic, and the count is
  * reported so the UI can say so instead of silently picking the first.
  */
@@ -297,7 +297,7 @@ export function simulate(
     haltReason = 'accepted';
   }
 
-  steps.push({ step: 0, frontier: [root.index], maxInputPosition: root.config.inputPosition });
+  steps.push({ step: 0, frontier: [root.index] });
 
   let frontier = acceptingNode === null ? [root.index] : [];
 
@@ -379,12 +379,7 @@ export function simulate(
     }
 
     if (created.length > 0) {
-      let maxInputPosition = 0;
-      for (const index of created) {
-        const position = nodes[index].config.inputPosition;
-        if (position > maxInputPosition) maxInputPosition = position;
-      }
-      steps.push({ step: steps.length, frontier: created, maxInputPosition });
+      steps.push({ step: steps.length, frontier: created });
     }
 
     if (acceptingNode !== null) {

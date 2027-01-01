@@ -33,6 +33,8 @@ export interface DiagramState {
 
 export interface RenderOptions {
   ctx: CanvasRenderingContext2D;
+  /** Resolved font family; canvas cannot read CSS variables. */
+  fontFamily: string;
   width: number;
   height: number;
   layout: Layout;
@@ -76,9 +78,10 @@ function drawLabels(
   y: number,
   color: string,
   colors: DiagramColors,
-  fontSize: number
+  fontSize: number,
+  fontFamily: string
 ): void {
-  ctx.font = `600 ${fontSize}px var(--font-code), monospace`;
+  ctx.font = `600 ${fontSize}px ${fontFamily}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
 
@@ -106,7 +109,8 @@ function drawNodes(
   radius: number,
   colors: DiagramColors,
   state: DiagramState,
-  scale: number
+  scale: number,
+  fontFamily: string
 ): void {
   for (const stateName of definition.states) {
     const point = layout.positions[stateName];
@@ -174,7 +178,7 @@ function drawNodes(
 
     const labelSize = Math.max(11, Math.round(14 * Math.max(scale, 0.8)));
     ctx.fillStyle = highlight !== null ? colors.surface : colors.text;
-    ctx.font = `700 ${labelSize}px var(--font-code), monospace`;
+    ctx.font = `700 ${labelSize}px ${fontFamily}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(stateName, centre.x, centre.y);
@@ -183,6 +187,7 @@ function drawNodes(
 
 export function renderDiagram({
   ctx,
+  fontFamily,
   width,
   height,
   layout,
@@ -251,7 +256,8 @@ export function renderDiagram({
         controlY + loopHeight * 0.12,
         labelColor,
         colors,
-        fontSize
+        fontSize,
+        fontFamily
       );
       continue;
     }
@@ -292,9 +298,10 @@ export function renderDiagram({
       apexY + perpY * 12 - (bow === 0 ? 12 : 0),
       labelColor,
       colors,
-      fontSize
+      fontSize,
+      fontFamily
     );
   }
 
-  drawNodes(ctx, definition, layout, toScreen, radius, colors, state, scale);
+  drawNodes(ctx, definition, layout, toScreen, radius, colors, state, scale, fontFamily);
 }

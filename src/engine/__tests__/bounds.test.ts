@@ -3,7 +3,7 @@ import { describe, it } from 'node:test';
 
 import type { PDADefinition } from '../../types/pda';
 import { DEFAULT_LIMITS } from '../../types/pda';
-import { buildTransitions } from '../examples';
+import { buildTransitions, exampleByKey } from '../examples';
 import { simulate } from '../simulate';
 
 /** A PDA whose only move is an epsilon self-loop that never changes anything. */
@@ -102,6 +102,11 @@ describe('branch explosion is bounded', () => {
       trace.haltReason === 'max-nodes' || trace.haltReason === 'max-frontier',
       `unexpected halt reason ${trace.haltReason}`
     );
+  });
+
+  it('decides a long input that does not loop', () => {
+    const input = 'a'.repeat(300) + 'b'.repeat(300);
+    assert.equal(simulate(exampleByKey.anbn.definition, input, 'dpda').verdict, 'accepted');
   });
 
   it('honours the step cap', () => {

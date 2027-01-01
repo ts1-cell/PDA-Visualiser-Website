@@ -93,7 +93,7 @@ export default function Home() {
     mode,
   });
 
-  const { trace, step, frontier } = simulation;
+  const { trace, frontier, selectedBranch } = simulation;
 
   const loadExample = useCallback((key: string) => {
     const example = exampleByKey[key];
@@ -321,11 +321,11 @@ export default function Home() {
               trace={trace}
               frontier={frontier}
               mode={mode}
-              selectedBranch={simulation.selectedBranch}
+              selectedBranch={selectedBranch}
               onSelectBranch={simulation.selectBranch}
               initialStackSymbol={definition?.initialStackSymbol ?? null}
             />
-            <InputTape input={testInput} position={step?.maxInputPosition ?? 0} />
+            <InputTape input={testInput} position={trace?.nodes[selectedBranch ?? 0].config.inputPosition ?? 0} />
           </div>
 
           {/* Above the controls on purpose: an error disables Play, and the reason
@@ -349,6 +349,7 @@ export default function Home() {
                   value={testInput}
                   onChange={e => setTestInput(e.target.value)}
                   placeholder="Type input string"
+                  aria-label="Input string"
                 />
               </div>
               <PlaybackControls simulation={simulation} disabled={hasErrors} />

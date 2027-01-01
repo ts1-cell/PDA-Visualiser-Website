@@ -41,15 +41,14 @@ function triggersOverlap(a: Transition, b: Transition): boolean {
 /**
  * Classifies every overlapping transition pair.
  *
- * A `hard` conflict is two input-consuming transitions competing on the same
- * trigger — irreducible nondeterminism that DPDA mode cannot resolve.
+ * A `hard` conflict is two consuming or two epsilon transitions competing on the
+ * same trigger. No priority rule picks between them, so DPDA mode cannot run it.
  *
  * A `soft` conflict pits an epsilon move against a consuming move. DPDA mode
- * resolves these with the standard convention that an epsilon move is only
- * taken when no consuming move applies. All three built-in examples rely on
- * this (their accept step is an epsilon move out of a state that also has
- * consuming loops), so treating soft overlaps as fatal would wrongly classify
- * textbook DPDAs as nondeterministic.
+ * can still run these, taking the epsilon move only when no consuming move
+ * applies. That is this simulator's rule, not part of the formal definition: a
+ * strict DPDA allows no overlap, so either kind makes the machine
+ * nondeterministic.
  */
 export function analyseDeterminism(definition: PDADefinition): DeterminismReport {
   const conflicts: DeterminismConflict[] = [];
@@ -90,9 +89,9 @@ export function analyseDeterminism(definition: PDADefinition): DeterminismReport
         } else {
           description =
             `${formatTransition(a)} overlaps ${formatTransition(b)} via an ε-move. ` +
-            `DPDA mode resolves this by taking the ε-move only when no ` +
-            `input-consuming move applies — legal for a DPDA, but it can accept ` +
-            `a smaller language than NPDA mode does.`;
+            `A strict DPDA does not allow this. DPDA mode here runs it by taking ` +
+            `the ε-move only when no input-consuming move applies, so it can ` +
+            `accept a smaller language than NPDA mode does.`;
         }
 
         conflicts.push({
@@ -108,7 +107,7 @@ export function analyseDeterminism(definition: PDADefinition): DeterminismReport
   }
 
   return {
-    isDeterministic: conflicts.every(c => c.kind === 'soft'),
+    isDeterministic: conflicts.length === 0,
     conflicts,
   };
 }

@@ -10,6 +10,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 const CHROME_CANDIDATES = [
+  process.env.CHROME_PATH,
+  '/usr/bin/google-chrome',
+  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
   'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
   'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
   'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe',
@@ -29,7 +32,7 @@ async function poll(fn, { tries = 60, delay = 250 } = {}) {
 }
 
 export async function launch({ port = 9222, headless = true } = {}) {
-  const binary = CHROME_CANDIDATES.find(p => existsSync(p));
+  const binary = CHROME_CANDIDATES.find(p => p && existsSync(p));
   if (!binary) throw new Error('No Chrome or Edge found.');
 
   const profile = mkdtempSync(join(tmpdir(), 'cdp-profile-'));

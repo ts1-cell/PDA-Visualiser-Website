@@ -219,6 +219,17 @@ async function testTheme(page) {
   check('choice persisted to localStorage',
     await page.evaluate(`localStorage.getItem('theme')`) === themeAfter);
 
+  // Light differs from the server's markup, so a hydration mismatch shows up here.
+  await page.evaluate(`localStorage.setItem('theme', 'light')`);
+  await page.goto(BASE);
+  await page.evaluate(`new Promise(r => setTimeout(r, 800))`);
+  check('light theme survives a reload',
+    await page.evaluate(`document.documentElement.dataset.theme`) === 'light');
+  check('toggle icon matches the light theme',
+    await page.evaluate(`document.querySelector('.theme-toggle').textContent`) === '🌙');
+  check('canvas uses the code font', await page.evaluate(
+    `!document.querySelector('canvas.state-canvas').getContext('2d').font.includes('10px sans-serif')`));
+
   await page.evaluate(`document.querySelector('.theme-toggle').click()`);
   await page.evaluate(`new Promise(r => setTimeout(r, 350))`);
 }
@@ -262,6 +273,12 @@ async function testNpdaBranching(page) {
   const selectedAfter = await page.evaluate(`[...document.querySelectorAll('.branch-card')].findIndex(c => c.classList.contains('selected'))`);
   check('clicking a branch card selects it', selectedAfter !== selectedBefore,
     `${selectedBefore} -> ${selectedAfter}`);
+  const positions = await page.evaluate(`[
+    document.querySelector('.branch-card.selected .branch-meta').textContent.match(/pos (\\d+)/)[1],
+    document.body.textContent.match(/Position: (\\d+)/)[1],
+  ]`);
+  check('input tape follows the selected branch', positions[0] === positions[1],
+    positions.join(' vs '));
 
   // The teaching point: same machine, same input, different verdict per mode.
   await page.evaluate(`document.querySelector('.mode-toggle input[value=dpda]').click()`);
@@ -471,6 +488,12 @@ async function testKeyboard(page) {
   await press('r');
   const afterReset = await page.evaluate(stepAt);
   check('R resets to step 0', afterReset === 0, `-> ${afterReset}`);
+
+  await page.evaluate(`document.querySelector('.how-toggle').focus()`);
+  await press(' ');
+  check('Space presses the focused button',
+    await page.evaluate(`document.querySelector('.how-content') !== null`));
+  await page.evaluate(`document.querySelector('.how-toggle').click()`);
 
   // Typing in a field must not trigger shortcuts.
   await page.evaluate(`document.querySelector('.viz-panel .input-row input').focus()`);

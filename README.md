@@ -47,8 +47,8 @@ Open [http://localhost:3000](http://localhost:3000).
 |---|---|
 | `npm run dev` | Development server |
 | `npm run build` | Production build |
-| `npm test` | Engine test suite (73 tests) |
-| `npm run test:browser` | Browser test suite (64 checks) |
+| `npm test` | Engine test suite (76 tests) |
+| `npm run test:browser` | Browser test suite (69 checks) |
 | `npm run typecheck` | TypeScript with no emit |
 | `npm run lint` | ESLint |
 
@@ -57,28 +57,30 @@ Node's built-in test runner. The engine is pure TypeScript with no React or DOM
 dependency, which is what makes this possible without a test framework.
 
 `npm run test:browser` needs a dev server already running (`npm run dev` in another
-terminal). It drives the system Chrome or Edge over the DevTools Protocol via
+terminal). It drives the system Chrome or Edge (set `CHROME_PATH` to
+use another binary) over the DevTools Protocol via
 `scripts/cdp.mjs`, covering what the engine tests cannot: canvas painting, click
 handling, playback timing, theme repaint, keyboard shortcuts and hydration.
 
 ## DPDA vs NPDA
 
 **DPDA mode** follows exactly one path. When both an input-consuming move and an
-ε-move apply, it takes the consuming move and saves the ε-move for end of input.
-This is the standard convention that lets a machine use an ε-move as its accept step
-without being nondeterministic.
+ε-move apply, it takes the consuming move and uses the ε-move only when no consuming
+move applies. This is the simulator's own rule, so that a machine can use an ε-move as
+its accept step. The formal DPDA definition does not allow the two to overlap.
 
 **NPDA mode** follows every applicable move, so a single input produces a tree of
 configurations. Each live branch keeps its own stack, and the string is accepted as
 soon as any branch reaches an accepting configuration.
 
-The determinism checker distinguishes two kinds of conflict:
+The determinism checker distinguishes two kinds of conflict. Either one means the
+machine is not a DPDA in the formal sense:
 
 - **Hard** — two consuming moves on the same `(state, read, pop)`, or two ε-moves on
   the same stack top. Nothing can choose between them, so DPDA mode cannot run the
   machine faithfully.
-- **Soft** — an ε-move competing with a consuming move, resolved by the priority rule
-  above. Legal for a DPDA, but be aware it can accept a *smaller* language than NPDA
+- **Soft** — an ε-move competing with a consuming move, run using the priority rule
+  above. Not a strict DPDA, and DPDA mode can accept a *smaller* language than NPDA
   mode would. The `wwᴿ` example demonstrates exactly this: DPDA rejects `abba`,
   NPDA accepts it.
 

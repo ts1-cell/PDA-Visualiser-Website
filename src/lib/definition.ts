@@ -120,7 +120,8 @@ export function parseDefinitionFile(text: string): LoadResult {
   // The editor treats the first listed state as the start state.
   const states = [startState, ...listed.filter(s => s !== startState)];
   const transitions: Transition[] = data.transitions.map((t, i) => ({
-    id: typeof t.id === 'string' && t.id.length > 0 ? t.id : `t${i}`,
+    // Renumbered rather than trusted: a repeated id would make two rows act as one.
+    id: `t${i}`,
     from: String(t.from ?? ''),
     read: String(t.read ?? 'ε'),
     pop: String(t.pop ?? 'ε'),

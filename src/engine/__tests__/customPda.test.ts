@@ -306,6 +306,13 @@ describe('save and load round-trip', () => {
     assert.deepEqual(edited.acceptStates, ['q1']);
   });
 
+  it('gives every loaded transition its own id', () => {
+    const row = { id: 't1', from: 'q0', read: 'a', pop: 'ε', push: 'ε', to: 'q0' };
+    const file = { states: ['q0'], transitions: [row, row, { ...row, id: '' }] };
+    const { definition } = parseDefinitionFile(JSON.stringify(file));
+    assert.equal(new Set(definition.transitions.map(t => t.id)).size, 3);
+  });
+
   it('rejects a file whose start state is not listed', () => {
     const file = { states: ['q0'], startState: 'q9', transitions: [] };
     assert.throws(() => parseDefinitionFile(JSON.stringify(file)), /Start state "q9"/);
