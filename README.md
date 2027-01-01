@@ -1,6 +1,6 @@
 # PDA Visualiser
 
-[![CI](https://github.com/Tabish-1/PDA-Visualiser-Website/actions/workflows/ci.yml/badge.svg)](https://github.com/Tabish-1/PDA-Visualiser-Website/actions/workflows/ci.yml)
+[![CI](https://github.com/ts1-cell/PDA-Visualiser-Website/actions/workflows/ci.yml/badge.svg)](https://github.com/ts1-cell/PDA-Visualiser-Website/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 An interactive web application for visualising and simulating Pushdown Automata,
@@ -28,7 +28,7 @@ Built with Next.js and TypeScript.
 - HTML5 Canvas for the state diagram
 - Hand-written CSS, with no CSS framework and no PostCSS plugins
 
-Runtime dependencies are `next`, `react`, `react-dom`, and `lucide-react`.
+Runtime dependencies are `next`, `react` and `react-dom`.
 Both test suites are built on tooling already present (`tsc`, Node's test runner,
 and the system Chrome), so no test framework or browser driver is installed.
 
