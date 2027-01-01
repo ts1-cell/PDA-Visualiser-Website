@@ -7,8 +7,10 @@
   --border: #2a2f45;
   --text: #e8ecf5;
   --text2: #8892b0;
-  --accent: #7c6af7;
-  --accent-hover: #8f7bf9;
+  --accent: #9a88fb;
+  /* Fill behind white text; --accent is for text and lines. */
+  --accent-solid: #5f4de0;
+  --accent-hover: #5140cf;
   --green: #4ade80;
   --red: #f87171;
   --yellow: #fbbf24;
@@ -30,9 +32,14 @@
   --surface2: #e8ebf5;
   --border: #d0d5e0;
   --text: #1a1d2e;
-  --text2: #5a6478;
-  --accent: #6254e8;
-  --accent-hover: #7b6ef0;
+  --text2: #4f596c;
+  --accent: #5140cf;
+  --green: #166534;
+  --red: #b91c1c;
+  --yellow: #854d0e;
+  --cyan: #155e75;
+  --purple: #7e22ce;
+  --orange: #9a3412;
   --shadow: 0 4px 20px rgba(0,0,0,0.1);
   --glow-green: 0 0 20px rgba(74, 222, 128, 0.4);
   --glow-red: 0 0 20px rgba(248, 113, 113, 0.4);
@@ -59,6 +66,7 @@ body {
   color: var(--text);
   width: 40px;
   height: 40px;
+  flex-shrink: 0;
   border-radius: var(--radius-btn);
   cursor: pointer;
   font-size: 1.2rem;
@@ -184,7 +192,7 @@ body {
 }
 
 .btn-primary {
-  background: var(--accent);
+  background: var(--accent-solid);
   color: white;
 }
 
@@ -388,15 +396,15 @@ body {
 }
 
 .tape-cell.current {
-  border-color: var(--accent);
-  background: var(--accent);
+  border-color: var(--accent-solid);
+  background: var(--accent-solid);
   color: white;
   box-shadow: 0 0 15px rgba(124, 106, 247, 0.5);
   transform: scale(1.1);
 }
 
 .tape-cell.consumed {
-  opacity: 0.4;
+  color: var(--text2);
   border-style: dashed;
 }
 
@@ -545,7 +553,67 @@ body {
   font-family: var(--font-code);
   display: block;
   width: 100%;
+  height: 420px;
   border-radius: 0 0 var(--radius-panel) var(--radius-panel);
+}
+
+@media (max-width: 768px) {
+  .state-canvas {
+    height: 300px;
+  }
+}
+
+/* Small screens: examples in one row and the editor behind a button, so the
+   diagram is near the top. */
+.setup-toggle {
+  display: none;
+}
+
+@media (max-width: 1024px) {
+  .setup-toggle {
+    display: flex;
+  }
+
+  .setup {
+    margin-top: 1.25rem;
+  }
+
+  .setup:not(.open) {
+    display: none;
+  }
+
+  .example-grid {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: 220px;
+    overflow-x: auto;
+    padding-bottom: 0.25rem;
+  }
+
+  .example-name {
+    padding-right: 3rem;
+  }
+}
+
+/* Fingers need bigger targets, and iOS zooms into fields under 16px. */
+@media (pointer: coarse) {
+  .btn,
+  .form-input,
+  .form-select,
+  .mode-toggle label,
+  .theme-toggle {
+    min-height: 44px;
+  }
+
+  .form-input,
+  .form-select {
+    font-size: 1rem;
+  }
+
+  .transition-item .transition-remove {
+    width: 44px;
+    height: 44px;
+  }
 }
 
 /* ============================================================
@@ -580,7 +648,7 @@ body {
   top: 0.6rem;
   right: 0.6rem;
   font-family: var(--font-code);
-  font-size: 0.62rem;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.04em;
   padding: 0.1rem 0.34rem;
@@ -633,7 +701,15 @@ body {
   grid-template-columns: 1fr 1fr;
 }
 
-.transition-form input:last-child {
+.transition-form label {
+  margin-bottom: 0;
+}
+
+.transition-form input {
+  margin-top: 0.4rem;
+}
+
+.transition-form label:last-child {
   grid-column: 1 / -1;
 }
 
@@ -641,9 +717,13 @@ body {
   justify-content: space-between;
 }
 
-.transition-item.conflict {
+.transition-item.conflict-hard {
   border-left: 3px solid var(--red);
   background: color-mix(in srgb, var(--red) 10%, transparent);
+}
+
+.transition-item.conflict-soft {
+  border-left: 3px solid var(--cyan);
 }
 
 .transition-remove {
@@ -653,7 +733,9 @@ body {
   cursor: pointer;
   font-size: 1.05rem;
   line-height: 1;
-  padding: 0 0.2rem;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
   border-radius: 3px;
 }
 
@@ -684,7 +766,7 @@ body {
   align-items: center;
   gap: 0.3rem;
   font-family: var(--font-code);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 600;
   padding: 0.25rem 0.55rem;
   border-radius: 4px;
@@ -694,7 +776,7 @@ body {
 }
 
 .mode-toggle label:has(input:checked) {
-  background: var(--accent);
+  background: var(--accent-solid);
   color: #fff;
 }
 
@@ -705,7 +787,7 @@ body {
 
 .verdict {
   font-family: var(--font-code);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -757,7 +839,7 @@ body {
 
 .stack-tag {
   font-family: var(--font-ui);
-  font-size: 0.66rem;
+  font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.05em;
   opacity: 0.85;
@@ -769,7 +851,7 @@ body {
 
 .stack-container-compact .stack-cell {
   padding: 0.2rem 0.4rem;
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   justify-content: center;
 }
 
@@ -807,9 +889,9 @@ body {
 
 .branch-card.accepted { border-left-color: var(--green); }
 
-.branch-card.dead     { border-left-color: var(--red); opacity: 0.72; }
+.branch-card.dead     { border-left-color: var(--red); }
 
-.branch-card.pruned   { border-left-color: var(--yellow); opacity: 0.6; }
+.branch-card.pruned   { border-left-color: var(--yellow); }
 
 .branch-card.active   { border-left-color: var(--accent); }
 
@@ -828,15 +910,20 @@ body {
 .branch-meta,
 .branch-via {
   font-family: var(--font-code);
-  font-size: 0.63rem;
+  font-size: 0.75rem;
   color: var(--text2);
   line-height: 1.4;
+}
+
+.branch-card.selected .branch-meta,
+.branch-card.selected .branch-via {
+  color: var(--text);
 }
 
 .branch-overflow {
   margin-top: 0.6rem;
   text-align: center;
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   color: var(--text2);
   border: 1px dashed var(--border);
   border-radius: var(--radius-btn);
@@ -907,14 +994,14 @@ body {
 
 .playback-label {
   font-family: var(--font-code);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   color: var(--text2);
   white-space: nowrap;
 }
 
 .playback-speed-value {
   font-family: var(--font-code);
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   color: var(--text2);
   white-space: nowrap;
   min-width: 3.4rem;
@@ -967,7 +1054,7 @@ body {
 
 .issue-item {
   font-family: var(--font-code);
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   line-height: 1.6;
   color: var(--text);
   padding: 0.3rem 0;
@@ -1018,7 +1105,7 @@ body {
 
 .how-toggle-icon {
   color: var(--text2);
-  font-size: 0.7rem;
+  font-size: 0.75rem;
 }
 
 .how-content {

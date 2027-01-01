@@ -2,24 +2,31 @@
 
 // Transition table with add/remove and conflict highlighting.
 
-import React, { useId, useState } from 'react';
+import React, { useState } from 'react';
 
-import type { Transition } from '../types/pda';
+import type { DeterminismConflict, Transition } from '../types/pda';
 import { formatTransition } from '../engine';
 import { nextTransitionId } from '../lib/definition';
 
 interface TransitionEditorProps {
   transitions: Transition[];
   onUpdate: (transitions: Transition[]) => void;
-  conflictIds: Set<string>;
+  conflictKinds: ReadonlyMap<string, DeterminismConflict['kind']>;
 }
+
+const FIELDS = [
+  ['from', 'From state', 'q0'],
+  ['read', 'Read', 'ε'],
+  ['pop', 'Pop', 'ε'],
+  ['push', 'Push', 'ε'],
+  ['to', 'To state', 'q1'],
+];
 
 export const TransitionEditor: React.FC<TransitionEditorProps> = ({
   transitions,
   onUpdate,
-  conflictIds,
+  conflictKinds,
 }) => {
-  const formId = useId();
   const [formData, setFormData] = useState<Record<string, string>>({
     from: '',
     read: '',
@@ -57,51 +64,18 @@ export const TransitionEditor: React.FC<TransitionEditorProps> = ({
     <div className="sidebar-section">
       <h3 className="sidebar-title">Add Transition</h3>
       <div className="form-grid transition-form">
-        <input
-          id={`${formId}-from`}
-          type="text"
-          className="form-input"
-          placeholder="From state"
-          aria-label="From state"
-          value={formData.from}
-          onChange={e => set('from', e.target.value)}
-        />
-        <input
-          id={`${formId}-read`}
-          type="text"
-          className="form-input"
-          placeholder="Read (ε)"
-          aria-label="Read symbol"
-          value={formData.read}
-          onChange={e => set('read', e.target.value)}
-        />
-        <input
-          id={`${formId}-pop`}
-          type="text"
-          className="form-input"
-          placeholder="Pop (ε)"
-          aria-label="Pop symbol"
-          value={formData.pop}
-          onChange={e => set('pop', e.target.value)}
-        />
-        <input
-          id={`${formId}-push`}
-          type="text"
-          className="form-input"
-          placeholder="Push (ε)"
-          aria-label="Push symbols"
-          value={formData.push}
-          onChange={e => set('push', e.target.value)}
-        />
-        <input
-          id={`${formId}-to`}
-          type="text"
-          className="form-input"
-          placeholder="To state"
-          aria-label="To state"
-          value={formData.to}
-          onChange={e => set('to', e.target.value)}
-        />
+        {FIELDS.map(([key, label, placeholder]) => (
+          <label key={key} className="form-label">
+            {label}
+            <input
+              type="text"
+              className="form-input"
+              placeholder={placeholder}
+              value={formData[key]}
+              onChange={e => set(key, e.target.value)}
+            />
+          </label>
+        ))}
       </div>
       <button type="button" className="btn btn-primary btn-full" onClick={add}>
         Add Transition
@@ -114,7 +88,9 @@ export const TransitionEditor: React.FC<TransitionEditorProps> = ({
             {transitions.map(t => (
               <div
                 key={t.id}
-                className={`transition-item${conflictIds.has(t.id) ? ' conflict' : ''}`}
+                className={`transition-item${
+                  conflictKinds.has(t.id) ? ` conflict-${conflictKinds.get(t.id)}` : ''
+                }`}
               >
                 {/* Full δ(q, a, X) → (p, γ) form: the target state has to be
                     visible or the list cannot be proof-read. */}

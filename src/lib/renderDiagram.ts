@@ -249,11 +249,14 @@ export function renderDiagram({
       ctx.stroke();
 
       drawArrowHead(ctx, right, topY, Math.PI / 2.2, stroke, 8 + scale * 2);
+      // Extra lines stack upwards so they do not cover the loop, down to the top edge.
+      const halfHeight = (lines.length * LABEL_LINE_HEIGHT * (fontSize / 11)) / 2;
+      const oneLine = (LABEL_LINE_HEIGHT * (fontSize / 11)) / 2;
       drawLabels(
         ctx,
         lines,
         centre.x,
-        controlY + loopHeight * 0.12,
+        Math.max(controlY + loopHeight * 0.12 + oneLine - halfHeight, halfHeight + 6),
         labelColor,
         colors,
         fontSize,

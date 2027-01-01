@@ -22,7 +22,6 @@ interface StateDiagramProps {
   state: DiagramState;
   /** Only used to force a redraw when the palette changes. */
   theme: string;
-  height?: number;
 }
 
 const COLOR_KEYS: Array<keyof DiagramColors> = [
@@ -50,7 +49,6 @@ export const StateDiagram: React.FC<StateDiagramProps> = ({
   definition,
   state,
   theme,
-  height = 420,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const retryRef = useRef(0);
@@ -130,7 +128,6 @@ export const StateDiagram: React.FC<StateDiagramProps> = ({
     <canvas
       ref={canvasRef}
       className="state-canvas"
-      style={{ height }}
       role="img"
       aria-label={`State diagram for ${definition.name || 'the current PDA'}`}
     />

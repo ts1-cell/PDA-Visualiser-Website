@@ -88,10 +88,7 @@ export function analyseDeterminism(definition: PDADefinition): DeterminismReport
             `Nothing distinguishes them, so this needs NPDA mode.`;
         } else {
           description =
-            `${formatTransition(a)} overlaps ${formatTransition(b)} via an ε-move. ` +
-            `A strict DPDA does not allow this. DPDA mode here runs it by taking ` +
-            `the ε-move only when no input-consuming move applies, so it can ` +
-            `accept a smaller language than NPDA mode does.`;
+            `${formatTransition(a)} overlaps ${formatTransition(b)}.`;
         }
 
         conflicts.push({

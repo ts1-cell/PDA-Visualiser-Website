@@ -4,7 +4,7 @@
 
 import { useCallback, useMemo, useRef, useState } from 'react';
 
-import type { DeterminismReport, ExecutionMode, PDADefinition, Transition } from '../types/pda';
+import type { DeterminismConflict, DeterminismReport, ExecutionMode, PDADefinition, Transition } from '../types/pda';
 import {
   analyseDeterminism,
   cloneDefinition,
@@ -61,6 +61,8 @@ export default function Home() {
   const [testInput, setTestInput] = useState(FIRST_EXAMPLE.testString);
   const [mode, setMode] = useState<ExecutionMode>(FIRST_EXAMPLE.mode);
   const [selectedExample, setSelectedExample] = useState<string>(FIRST_EXAMPLE.key);
+
+  const [setupOpen, setSetupOpen] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -167,9 +169,14 @@ export default function Home() {
     onTogglePlay: simulation.togglePlay,
   });
 
-  const conflictIds = new Set(
-    determinismReport?.conflicts.flatMap(c => c.transitionIds) ?? []
-  );
+  // Hard conflicts are set last so they win when a transition has both kinds.
+  const conflictKinds = new Map<string, DeterminismConflict['kind']>();
+  for (const kind of ['soft', 'hard'] as const) {
+    for (const conflict of determinismReport?.conflicts ?? []) {
+      if (conflict.kind !== kind) continue;
+      for (const id of conflict.transitionIds) conflictKinds.set(id, kind);
+    }
+  }
 
   // Diagram state: which nodes are active, which transitions fire to reach them.
   const activeStates = useMemo(
@@ -203,7 +210,9 @@ export default function Home() {
     [trace, frontier]
   );
 
-  // JSX follows in the next chunk...
+  const analysis = (
+    <AnalysisPanel issues={validationIssues} determinismReport={determinismReport} />
+  );
 
   return (
     <div className="app">
@@ -246,40 +255,51 @@ export default function Home() {
             </div>
           </div>
 
-          <div className="sidebar-section">
-            <h3 className="sidebar-title">Import / Export</h3>
-            <div className="file-actions">
-              <button
-                type="button"
-                className="btn btn-secondary btn-full"
-                onClick={() => fileInputRef.current?.click()}
-              >
-                ↑ Load from file
-              </button>
-              <button
-                type="button"
-                className="btn btn-secondary btn-full"
-                onClick={saveConfig}
-                disabled={definition === null}
-              >
-                ↓ Save to file
-              </button>
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept=".json,.pda.json"
-                onChange={loadConfig}
-                style={{ display: 'none' }}
-              />
-            </div>
-          </div>
+          <button
+            type="button"
+            className="btn btn-secondary btn-full setup-toggle"
+            onClick={() => setSetupOpen(!setupOpen)}
+            aria-expanded={setupOpen}
+          >
+            {setupOpen ? 'Hide machine editor' : 'Edit machine'}
+          </button>
 
-          <DefinitionEditor draft={draft} onUpdate={updateDraft} onClear={clearAll} />
-          <TransitionEditor
-            transitions={transitions}
-            onUpdate={updateTransitions}
-            conflictIds={conflictIds}
-          />
+          <div className={`setup${setupOpen ? ' open' : ''}`}>
+            <div className="sidebar-section">
+              <h3 className="sidebar-title">Import / Export</h3>
+              <div className="file-actions">
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-full"
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  ↑ Load from file
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-full"
+                  onClick={saveConfig}
+                  disabled={definition === null}
+                >
+                  ↓ Save to file
+                </button>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept=".json,.pda.json"
+                  onChange={loadConfig}
+                  style={{ display: 'none' }}
+                />
+              </div>
+            </div>
+
+            <DefinitionEditor draft={draft} onUpdate={updateDraft} onClear={clearAll} />
+            <TransitionEditor
+              transitions={transitions}
+              onUpdate={updateTransitions}
+              conflictKinds={conflictKinds}
+            />
+          </div>
         </aside>
 
         <main className="main-content">
@@ -316,21 +336,9 @@ export default function Home() {
             )}
           </div>
 
-          <div className="viz-grid">
-            <StackPanel
-              trace={trace}
-              frontier={frontier}
-              mode={mode}
-              selectedBranch={selectedBranch}
-              onSelectBranch={simulation.selectBranch}
-              initialStackSymbol={definition?.initialStackSymbol ?? null}
-            />
-            <InputTape input={testInput} position={trace?.nodes[selectedBranch ?? 0].config.inputPosition ?? 0} />
-          </div>
-
-          {/* Above the controls on purpose: an error disables Play, and the reason
-              has to be visible without scrolling past the dead button. */}
-          <AnalysisPanel issues={validationIssues} determinismReport={determinismReport} />
+          {/* An error disables Play, so the reason goes above the controls. Without
+              one, the controls sit right under the diagram they drive. */}
+          {hasErrors && analysis}
 
           <div className="viz-panel">
             <div className="viz-panel-header">
@@ -356,6 +364,20 @@ export default function Home() {
               {trace && <p className="sim-message">{trace.message}</p>}
             </div>
           </div>
+
+          <div className="viz-grid">
+            <StackPanel
+              trace={trace}
+              frontier={frontier}
+              mode={mode}
+              selectedBranch={selectedBranch}
+              onSelectBranch={simulation.selectBranch}
+              initialStackSymbol={definition?.initialStackSymbol ?? null}
+            />
+            <InputTape input={testInput} position={trace?.nodes[selectedBranch ?? 0].config.inputPosition ?? 0} />
+          </div>
+
+          {!hasErrors && analysis}
 
           <StepLog trace={trace} path={simulation.selectedPath} />
           <HowItWorks />
