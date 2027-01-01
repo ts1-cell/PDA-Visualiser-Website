@@ -53,7 +53,7 @@ export const StepLog: React.FC<StepLogProps> = ({ trace, path }) => {
     <div className="step-log">
       <div className="step-log-header">
         <span className="step-log-title">Step Log</span>
-        <span className="text-cyan">{lines.length} step{lines.length === 1 ? '' : 's'}</span>
+        <span className="panel-stat">{lines.length} step{lines.length === 1 ? '' : 's'}</span>
       </div>
       <div className="step-log-content">
         {lines.length === 0 ? (

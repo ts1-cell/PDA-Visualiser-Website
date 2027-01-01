@@ -7,23 +7,17 @@
   --border: #2a2f45;
   --text: #e8ecf5;
   --text2: #8892b0;
-  --accent: #9a88fb;
+  --accent: #7aa7ff;
   /* Fill behind white text; --accent is for text and lines. */
-  --accent-solid: #5f4de0;
-  --accent-hover: #5140cf;
+  --accent-solid: #2563eb;
+  --accent-hover: #1d4ed8;
   --green: #4ade80;
   --red: #f87171;
   --yellow: #fbbf24;
-  --cyan: #22d3ee;
-  --purple: #c084fc;
-  --orange: #fb923c;
   --font-ui: 'Space Grotesk', sans-serif;
   --font-code: 'JetBrains Mono', monospace;
   --radius-panel: 10px;
   --radius-btn: 6px;
-  --shadow: 0 4px 20px rgba(0,0,0,0.3);
-  --glow-green: 0 0 20px rgba(74, 222, 128, 0.5);
-  --glow-red: 0 0 20px rgba(248, 113, 113, 0.5);
 }
 
 [data-theme="light"] {
@@ -33,16 +27,10 @@
   --border: #d0d5e0;
   --text: #1a1d2e;
   --text2: #4f596c;
-  --accent: #5140cf;
+  --accent: #1d4ed8;
   --green: #166534;
   --red: #b91c1c;
   --yellow: #854d0e;
-  --cyan: #155e75;
-  --purple: #7e22ce;
-  --orange: #9a3412;
-  --shadow: 0 4px 20px rgba(0,0,0,0.1);
-  --glow-green: 0 0 20px rgba(74, 222, 128, 0.4);
-  --glow-red: 0 0 20px rgba(248, 113, 113, 0.4);
 }
 
 * {
@@ -150,7 +138,7 @@ body {
 .form-input:focus, .form-textarea:focus {
   outline: none;
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px rgba(124, 106, 247, 0.2);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent);
   pointer-events: auto !important;
   z-index: 10;
 }
@@ -247,7 +235,7 @@ body {
 
 .example-card.active {
   border-color: var(--accent);
-  background: rgba(124, 106, 247, 0.15);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
 }
 
 .example-name {
@@ -293,24 +281,51 @@ body {
   padding: 1.25rem;
   display: flex;
   flex-direction: column;
-  gap: 1.25rem;
+  gap: 1rem;
   max-width: 100%;
   overflow-x: hidden;
   min-width: 0;
 }
 
 /* Viz Panels */
-.viz-grid {
+/* Diagram and stack side by side. The stack takes the diagram's height and
+   scrolls inside it, so a growing stack never moves the controls. */
+.stage {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1.25rem;
+  grid-template-columns: minmax(0, 1fr) clamp(200px, 24vw, 320px);
+  grid-template-rows: minmax(150px, auto);
+  gap: 1rem;
+}
+
+.stack-panel {
+  display: flex;
+  flex-direction: column;
+  height: 0;
+  min-height: 100%;
+}
+
+.stack-panel .viz-panel-content {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.stack-panel .viz-panel-content > .stack-container {
+  margin-top: auto;
 }
 
 @media (max-width: 768px) {
-  .viz-grid {
-    grid-template-columns: 1fr;
+  .stage {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
   }
 
+  .stack-panel {
+    height: 190px;
+    min-height: 0;
+  }
 }
 
 .viz-panel {
@@ -339,7 +354,11 @@ body {
 
 .viz-panel-content {
   padding: 1rem;
-  min-height: 150px;
+}
+
+.panel-stat {
+  font-size: 0.85rem;
+  color: var(--text2);
 }
 
 /* Stack Display */
@@ -364,12 +383,7 @@ body {
 
 .stack-cell.top {
   border-color: var(--accent);
-  background: rgba(124, 106, 247, 0.15);
-}
-
-.stack-cell.bottom-marker {
-  border-color: var(--cyan);
-  color: var(--cyan);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
 }
 
 /* Input Tape */
@@ -399,7 +413,6 @@ body {
   border-color: var(--accent-solid);
   background: var(--accent-solid);
   color: white;
-  box-shadow: 0 0 15px rgba(124, 106, 247, 0.5);
   transform: scale(1.1);
 }
 
@@ -486,14 +499,6 @@ body {
 
 .text-accent { color: var(--accent); }
 
-.text-green { color: var(--green); }
-
-.text-red { color: var(--red); }
-
-.text-cyan { color: var(--cyan); }
-
-.text-orange { color: var(--orange); }
-
 /* ============================================================
    Application shell
    ============================================================ */
@@ -553,13 +558,14 @@ body {
   font-family: var(--font-code);
   display: block;
   width: 100%;
-  height: 420px;
+  /* Leaves room for the tape and the controls on the same screen. */
+  height: clamp(240px, calc(100vh - 515px), 440px);
   border-radius: 0 0 var(--radius-panel) var(--radius-panel);
 }
 
 @media (max-width: 768px) {
   .state-canvas {
-    height: 300px;
+    height: 210px;
   }
 }
 
@@ -649,23 +655,7 @@ body {
   right: 0.6rem;
   font-family: var(--font-code);
   font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  padding: 0.1rem 0.34rem;
-  border-radius: 3px;
-  border: 1px solid transparent;
-}
-
-.mode-dpda {
-  color: var(--cyan);
-  border-color: color-mix(in srgb, var(--cyan) 40%, transparent);
-  background: color-mix(in srgb, var(--cyan) 12%, transparent);
-}
-
-.mode-npda {
-  color: var(--purple);
-  border-color: color-mix(in srgb, var(--purple) 40%, transparent);
-  background: color-mix(in srgb, var(--purple) 12%, transparent);
+  color: var(--text2);
 }
 
 .file-actions {
@@ -723,7 +713,7 @@ body {
 }
 
 .transition-item.conflict-soft {
-  border-left: 3px solid var(--cyan);
+  border-left: 3px solid var(--accent);
 }
 
 .transition-remove {
@@ -793,7 +783,8 @@ body {
   letter-spacing: 0.05em;
   padding: 0.2rem 0.5rem;
   border-radius: 4px;
-  border: 1px solid transparent;
+  border: 1px solid var(--border);
+  color: var(--text2);
 }
 
 .verdict-accepted {
@@ -815,7 +806,10 @@ body {
 }
 
 .input-row {
-  margin-bottom: 0.85rem;
+  flex: 1 1 220px;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
 }
 
 .sim-message {
@@ -842,7 +836,6 @@ body {
   font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  opacity: 0.85;
 }
 
 .stack-container-compact {
@@ -992,6 +985,7 @@ body {
   cursor: pointer;
 }
 
+.input-row span,
 .playback-label {
   font-family: var(--font-code);
   font-size: 0.75rem;
@@ -1041,9 +1035,9 @@ body {
 
 .issue-block.warning h4 { color: var(--yellow); }
 
-.issue-block.info    { border-left-color: var(--cyan); }
+.issue-block.info    { border-left-color: var(--accent); }
 
-.issue-block.info h4 { color: var(--cyan); }
+.issue-block.info h4 { color: var(--accent); }
 
 .issue-explanation {
   font-size: 0.78rem;

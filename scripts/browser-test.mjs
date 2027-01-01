@@ -83,11 +83,18 @@ const STATE = `({
   playLabel: document.querySelector('.playback-buttons .btn-primary')?.textContent ?? null,
 })`;
 
+/** Jumps to the end of the run, where the verdict shows, and reads the page. */
+async function endState(page) {
+  await page.evaluate(clickByText('.playback-buttons button', 'End'));
+  await page.evaluate(`new Promise(r => setTimeout(r, 120))`);
+  return page.evaluate(STATE);
+}
+
 async function testCanvas(page) {
   section('Canvas actually paints');
   const ink = await page.evaluate(CANVAS_INK);
   check('canvas element exists', ink !== null);
-  check('canvas is device-pixel sized', ink.width > 400 && ink.height > 300,
+  check('canvas is device-pixel sized', ink.width > 400 && ink.height > 200,
     `${ink.width}x${ink.height}`);
   // A blank fill would be one colour; nodes, edges and labels give many.
   check('diagram drew shapes, not just background', ink.distinctColors > 20,
@@ -114,8 +121,10 @@ async function testCanvas(page) {
 async function testInitialState(page) {
   section('Initial state (balanced parentheses, "(())")');
   const s = await page.evaluate(STATE);
-  check('verdict is accepted', s.verdict === 'accepted', s.verdict);
-  check('message names the accepting state', /q2/.test(s.message ?? ''), s.message);
+  check('verdict is not given away at step 0', s.verdict === 'ready', s.verdict);
+  check('diagram, stack, tape and controls fit one screen',
+    await page.evaluate(`document.querySelector('.playback').getBoundingClientRect().bottom <= innerHeight
+      && document.querySelector('.stack-panel').getBoundingClientRect().bottom <= innerHeight`));
   check('no validation errors shown', s.errors.length === 0, s.errors.join(' | '));
   check('step counter starts at 0', /Step 0 \//.test(s.step ?? ''), s.step);
   check('stack shows the bottom marker', s.stackCells.some(c => c.includes('Z₀')),
@@ -124,6 +133,11 @@ async function testInitialState(page) {
     await page.evaluate(`document.querySelectorAll('.example-card.active').length === 1`));
   check('DPDA mode is selected',
     await page.evaluate(`document.querySelector('.mode-toggle input[value=dpda]').checked`));
+
+  const end = await endState(page);
+  check('verdict is accepted', end.verdict === 'accepted', end.verdict);
+  check('message names the accepting state', /q2/.test(end.message ?? ''), end.message);
+  await page.evaluate(clickByText('.playback-buttons button', 'Reset'));
 }
 
 async function testPlayback(page) {
@@ -183,10 +197,10 @@ async function testPlayback(page) {
   await page.evaluate(clickByText('.playback-buttons button', 'End'));
   const atEnd = await page.evaluate(stepNum);
   check('End jumps to the last step', atEnd.at === atEnd.last, `${atEnd.at}/${atEnd.last}`);
-  const endState = await page.evaluate(STATE);
-  check('log is populated at the end', endState.logLines > 0, `${endState.logLines} lines`);
-  check('button offers Replay at the end', /Replay/.test(endState.playLabel ?? ''),
-    endState.playLabel);
+  const ended = await page.evaluate(STATE);
+  check('log is populated at the end', ended.logLines > 0, `${ended.logLines} lines`);
+  check('button offers Replay at the end', /Replay/.test(ended.playLabel ?? ''),
+    ended.playLabel);
 
   await page.evaluate(clickByText('.playback-buttons button', 'Reset'));
   const reset = await page.evaluate(stepNum);
@@ -226,7 +240,7 @@ async function testTheme(page) {
   check('light theme survives a reload',
     await page.evaluate(`document.documentElement.dataset.theme`) === 'light');
   check('toggle icon matches the light theme',
-    await page.evaluate(`document.querySelector('.theme-toggle').textContent`) === '🌙');
+    await page.evaluate(`document.querySelector('.theme-toggle').textContent`) === '☾');
   check('canvas uses the code font', await page.evaluate(
     `!document.querySelector('canvas.state-canvas').getContext('2d').font.includes('10px sans-serif')`));
 
@@ -243,8 +257,9 @@ async function testNpdaBranching(page) {
   check('NPDA mode auto-selected with the example',
     await page.evaluate(`document.querySelector('.mode-toggle input[value=npda]').checked`));
 
-  const npda = await page.evaluate(STATE);
+  const npda = await endState(page);
   check('wwᴿ accepts "abba" in NPDA mode', npda.verdict === 'accepted', npda.verdict);
+  await page.evaluate(clickByText('.playback-buttons button', 'Reset'));
 
   // Walk to a step where the frontier has genuinely branched.
   let cards = 0;
@@ -283,7 +298,7 @@ async function testNpdaBranching(page) {
   // The teaching point: same machine, same input, different verdict per mode.
   await page.evaluate(`document.querySelector('.mode-toggle input[value=dpda]').click()`);
   await page.evaluate(`new Promise(r => setTimeout(r, 350))`);
-  const asDpda = await page.evaluate(STATE);
+  const asDpda = await endState(page);
   check('same machine REJECTS "abba" in DPDA mode', asDpda.verdict === 'rejected',
     asDpda.verdict);
   check('single stack panel in DPDA mode',
@@ -357,14 +372,14 @@ async function testCustomPda(page) {
   await page.evaluate(setInput('.viz-panel .input-row input', 'aabb'));
   await page.evaluate(`new Promise(r => setTimeout(r, 350))`);
 
-  const custom = await page.evaluate(STATE);
+  const custom = await endState(page);
   check('hand-built aⁿbⁿ has no errors', custom.errors.length === 0,
     custom.errors.join(' | '));
   check('hand-built aⁿbⁿ accepts "aabb"', custom.verdict === 'accepted', custom.verdict);
 
   await page.evaluate(setInput('.viz-panel .input-row input', 'aab'));
   await page.evaluate(`new Promise(r => setTimeout(r, 350))`);
-  const bad = await page.evaluate(STATE);
+  const bad = await endState(page);
   check('hand-built aⁿbⁿ rejects "aab"', bad.verdict === 'rejected', bad.verdict);
 
   // Play it through in the browser to confirm the run completes end to end.
@@ -442,7 +457,7 @@ async function testValidationUx(page) {
   })()`);
   await page.evaluate(setInput('.viz-panel .input-row input', 'aabb'));
   await page.evaluate(`new Promise(r => setTimeout(r, 400))`);
-  const blank = await page.evaluate(STATE);
+  const blank = await endState(page);
   check('blank stack alphabet still accepts "aabb"', blank.verdict === 'accepted',
     blank.verdict);
   check('stack shows Z₀ as one cell, not split',
@@ -516,7 +531,7 @@ async function run() {
     await page.waitFor(
       `(() => {
         const c = document.querySelector('canvas.state-canvas');
-        return c && c.width > 400 && c.height > 300;
+        return c && c.width > 400 && c.height > 200;
       })()`
     );
 

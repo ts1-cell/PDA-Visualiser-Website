@@ -14,7 +14,7 @@ export const InputTape: React.FC<InputTapeProps> = ({ input, position }) => {
     <div className="viz-panel">
       <div className="viz-panel-header">
         <span className="viz-panel-title">Input Tape</span>
-        <span className="text-accent">
+        <span className="panel-stat">
           Position: {position}
           {input.length > 0 ? ` / ${input.length}` : ''}
         </span>

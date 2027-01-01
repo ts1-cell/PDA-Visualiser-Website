@@ -7,7 +7,7 @@
 
 import type { PDADefinition } from '../types/pda';
 import { formatTransitionLabel } from '../engine';
-import type { Layout, Point } from './layout';
+import type { Edge, Layout, Point } from './layout';
 
 export interface DiagramColors {
   text: string;
@@ -17,7 +17,6 @@ export interface DiagramColors {
   surface: string;
   green: string;
   red: string;
-  cyan: string;
 }
 
 export interface DiagramState {
@@ -43,9 +42,51 @@ export interface RenderOptions {
   state: DiagramState;
 }
 
-const PADDING = 60;
-const BASE_RADIUS = 26;
-const LABEL_LINE_HEIGHT = 14;
+// Sizes are in layout units; the whole drawing is then scaled to fit the canvas.
+const MARGIN = 14;
+const RADIUS = 26;
+const START_TAIL = 26;
+const FONT_SIZE = 13;
+const LINE_HEIGHT = 1.3;
+const MIN_FONT_PX = 10;
+const MAX_SCALE = 1.7;
+const LOOP_CONTROL = RADIUS * 2.7;
+/** Height of a self-loop's highest point above its state. */
+const LOOP_TOP = RADIUS * (0.25 * 0.82 + 0.75 * 2.7);
+
+interface Box {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+/** Top of a bowed edge: its midpoint pushed `offset` along the perpendicular. */
+function apexOf(from: Point, to: Point, offset: number): Point {
+  const dist = Math.hypot(to.x - from.x, to.y - from.y) || 1;
+  return {
+    x: (from.x + to.x) / 2 - ((to.y - from.y) / dist) * offset,
+    y: (from.y + to.y) / 2 + ((to.x - from.x) / dist) * offset,
+  };
+}
+
+/** Where an edge's labels go: above a self-loop, on a straight edge, outside a bowed one. */
+function labelBox(
+  ctx: CanvasRenderingContext2D,
+  edge: Edge,
+  positions: Layout['positions'],
+  fontSize: number
+): Box {
+  const widths = edge.transitions.map(t => ctx.measureText(formatTransitionLabel(t)).width);
+  const width = Math.max(...widths) + 10;
+  const height = edge.transitions.length * fontSize * LINE_HEIGHT + 6;
+  const from = positions[edge.from];
+  if (edge.selfLoop) {
+    return { left: from.x - width / 2, top: from.y - LOOP_TOP - 3 - height, width, height };
+  }
+  const centre = apexOf(from, positions[edge.to], edge.bow && edge.bow + 12);
+  return { left: centre.x - width / 2, top: centre.y - height / 2, width, height };
+}
 
 function drawArrowHead(
   ctx: CanvasRenderingContext2D,
@@ -74,113 +115,82 @@ function drawArrowHead(
 function drawLabels(
   ctx: CanvasRenderingContext2D,
   lines: string[],
-  x: number,
-  y: number,
+  box: Box,
   color: string,
   colors: DiagramColors,
-  fontSize: number,
-  fontFamily: string
+  fontSize: number
 ): void {
-  ctx.font = `600 ${fontSize}px ${fontFamily}`;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-
-  const widest = Math.max(...lines.map(line => ctx.measureText(line).width));
-  const lineHeight = LABEL_LINE_HEIGHT * (fontSize / 11);
-  const boxHeight = lines.length * lineHeight + 6;
-  const top = y - boxHeight / 2;
-
-  ctx.globalAlpha = 0.92;
   ctx.fillStyle = colors.surface;
-  ctx.fillRect(x - widest / 2 - 5, top, widest + 10, boxHeight);
-  ctx.globalAlpha = 1;
+  ctx.fillRect(box.left, box.top, box.width, box.height);
 
   ctx.fillStyle = color;
   lines.forEach((line, i) => {
-    ctx.fillText(line, x, top + 3 + lineHeight * (i + 0.5));
+    ctx.fillText(
+      line,
+      box.left + box.width / 2,
+      box.top + 3 + fontSize * LINE_HEIGHT * (i + 0.5)
+    );
   });
 }
 
 function drawNodes(
   ctx: CanvasRenderingContext2D,
   definition: PDADefinition,
-  layout: Layout,
-  toScreen: (p: Point) => Point,
-  radius: number,
+  positions: Layout['positions'],
   colors: DiagramColors,
   state: DiagramState,
-  scale: number,
+  fontSize: number,
   fontFamily: string
 ): void {
-  for (const stateName of definition.states) {
-    const point = layout.positions[stateName];
-    if (!point) continue;
+  ctx.font = `700 ${fontSize + 2}px ${fontFamily}`;
 
-    const centre = toScreen(point);
+  for (const stateName of definition.states) {
+    const centre = positions[stateName];
+    if (!centre) continue;
+
     const isAccept = definition.acceptStates.includes(stateName);
-    const isStart = stateName === definition.startState;
-    const isActive = state.active.has(stateName);
-    const isAccepted = state.accepted.has(stateName);
     const isDead = state.dead.has(stateName);
 
-    // Green wins over red: a state that accepted on one branch and died on
-    // another is more usefully shown as an acceptance.
-    const highlight = isAccepted
+    // Only accepting and live branches fill the state. A dead one gets a red
+    // outline, so it never outshines the branches still running.
+    const fill = state.accepted.has(stateName)
       ? colors.green
-      : isDead
-      ? colors.red
-      : isActive
+      : state.active.has(stateName)
       ? colors.accent
       : null;
-
-    if (highlight !== null) {
-      ctx.save();
-      ctx.shadowColor = highlight;
-      ctx.shadowBlur = 18;
-      ctx.beginPath();
-      ctx.arc(centre.x, centre.y, radius + 3, 0, Math.PI * 2);
-      ctx.fillStyle = highlight;
-      ctx.fill();
-      ctx.restore();
-    }
+    const outline = fill ?? (isDead ? colors.red : isAccept ? colors.green : colors.text2);
 
     // Opaque body so edges passing behind do not show through the label.
-    // Highlighted states are filled solid; the label then draws in the surface
-    // colour for contrast against it.
     ctx.beginPath();
-    ctx.arc(centre.x, centre.y, radius, 0, Math.PI * 2);
-    ctx.fillStyle = highlight ?? colors.surface;
+    ctx.arc(centre.x, centre.y, RADIUS, 0, Math.PI * 2);
+    ctx.fillStyle = fill ?? colors.surface;
     ctx.fill();
-    ctx.lineWidth = highlight !== null ? 3 : 2;
-    ctx.strokeStyle = highlight ?? (isAccept ? colors.green : colors.border);
+    ctx.lineWidth = fill !== null || isDead ? 2.5 : 1.6;
+    ctx.strokeStyle = outline;
     ctx.stroke();
 
     if (isAccept) {
       // Inner ring of the double circle. On a filled node it has to contrast
       // against the fill, not repeat it.
       ctx.beginPath();
-      ctx.arc(centre.x, centre.y, radius - 5, 0, Math.PI * 2);
-      ctx.strokeStyle = highlight !== null ? colors.surface : colors.green;
+      ctx.arc(centre.x, centre.y, RADIUS - 5, 0, Math.PI * 2);
+      ctx.strokeStyle = fill !== null ? colors.surface : outline;
       ctx.lineWidth = 1.6;
       ctx.stroke();
     }
 
-    if (isStart) {
-      const tail = radius + 26 * Math.max(scale, 0.6);
+    if (stateName === definition.startState) {
+      const tip = centre.x - RADIUS - 2;
       ctx.beginPath();
-      ctx.moveTo(centre.x - tail, centre.y);
-      ctx.lineTo(centre.x - radius - 2, centre.y);
-      ctx.strokeStyle = colors.cyan;
+      ctx.moveTo(centre.x - RADIUS - START_TAIL, centre.y);
+      ctx.lineTo(tip - 6, centre.y);
+      ctx.strokeStyle = colors.text2;
       ctx.lineWidth = 2;
       ctx.stroke();
-      drawArrowHead(ctx, centre.x - radius - 2, centre.y, 0, colors.cyan, 8);
+      drawArrowHead(ctx, tip, centre.y, 0, colors.text2, 9);
     }
 
-    const labelSize = Math.max(11, Math.round(14 * Math.max(scale, 0.8)));
-    ctx.fillStyle = highlight !== null ? colors.surface : colors.text;
-    ctx.font = `700 ${labelSize}px ${fontFamily}`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
+    ctx.fillStyle = fill !== null ? colors.surface : colors.text;
     ctx.fillText(stateName, centre.x, centre.y);
   }
 }
@@ -201,110 +211,89 @@ export function renderDiagram({
 
   if (definition.states.length === 0) return;
 
-  const { bounds, positions, edges } = layout;
-  const spanX = bounds.maxX - bounds.minX;
-  const spanY = bounds.maxY - bounds.minY;
-  // Fit the graph into the canvas, but never magnify past 1:1 or a two-state
-  // machine would render as two enormous circles.
-  const scale = Math.min(
-    (width - PADDING * 2) / Math.max(spanX, 1),
-    (height - PADDING * 2) / Math.max(spanY, 1),
-    1
-  );
-  const offsetX = (width - spanX * scale) / 2 - bounds.minX * scale;
-  const offsetY = (height - spanY * scale) / 2 - bounds.minY * scale;
-  const toScreen = (p: Point): Point => ({
-    x: p.x * scale + offsetX,
-    y: p.y * scale + offsetY,
-  });
+  const { positions } = layout;
+  const edges = layout.edges.filter(e => positions[e.from] && positions[e.to]);
 
-  const radius = Math.max(18, BASE_RADIUS * scale);
-  const fontSize = Math.max(9, Math.round(11 * Math.max(scale, 0.75)));
-
-  // Edges first so nodes sit on top of them.
-  for (const edge of edges) {
-    const fromPoint = positions[edge.from];
-    const toPoint = positions[edge.to];
-    if (!fromPoint || !toPoint) continue;
-
-    const isActive = edge.transitions.some(t => state.activeTransitions.has(t.id));
-    const stroke = isActive ? colors.accent : colors.text2;
-    const labelColor = isActive ? colors.accent : colors.text;
-    const lines = edge.transitions.map(formatTransitionLabel);
-
-    ctx.lineWidth = isActive ? 2.4 : 1.4;
-    ctx.strokeStyle = stroke;
-
-    if (edge.selfLoop) {
-      const centre = toScreen(fromPoint);
-      const loopHeight = radius * 2.1;
-      const left = centre.x - radius * 0.62;
-      const right = centre.x + radius * 0.62;
-      const topY = centre.y - radius * 0.82;
-      const controlY = centre.y - radius - loopHeight;
-
-      ctx.beginPath();
-      ctx.moveTo(left, topY);
-      ctx.bezierCurveTo(left - radius, controlY, right + radius, controlY, right, topY);
-      ctx.stroke();
-
-      drawArrowHead(ctx, right, topY, Math.PI / 2.2, stroke, 8 + scale * 2);
-      // Extra lines stack upwards so they do not cover the loop, down to the top edge.
-      const halfHeight = (lines.length * LABEL_LINE_HEIGHT * (fontSize / 11)) / 2;
-      const oneLine = (LABEL_LINE_HEIGHT * (fontSize / 11)) / 2;
-      drawLabels(
-        ctx,
-        lines,
-        centre.x,
-        Math.max(controlY + loopHeight * 0.12 + oneLine - halfHeight, halfHeight + 6),
-        labelColor,
-        colors,
-        fontSize,
-        fontFamily
-      );
-      continue;
-    }
-
-    const from = toScreen(fromPoint);
-    const to = toScreen(toPoint);
-    const midX = (from.x + to.x) / 2;
-    const midY = (from.y + to.y) / 2;
-    const dist = Math.hypot(to.x - from.x, to.y - from.y) || 1;
-    // Perpendicular offset, so a bidirectional pair bows to opposite sides.
-    const perpX = -((to.y - from.y) / dist);
-    const perpY = (to.x - from.x) / dist;
-    const bow = edge.bow * scale;
-    const apexX = midX + perpX * bow;
-    const apexY = midY + perpY * bow;
-    // Control point chosen so the quadratic passes through the apex at t=0.5.
-    const controlX = 2 * apexX - midX;
-    const controlY = 2 * apexY - midY;
-
-    const startAngle = Math.atan2(controlY - from.y, controlX - from.x);
-    const endAngle = Math.atan2(to.y - controlY, to.x - controlX);
-    const startX = from.x + Math.cos(startAngle) * radius;
-    const startY = from.y + Math.sin(startAngle) * radius;
-    const endX = to.x - Math.cos(endAngle) * (radius + 4);
-    const endY = to.y - Math.sin(endAngle) * (radius + 4);
-
-    ctx.beginPath();
-    ctx.moveTo(startX, startY);
-    ctx.quadraticCurveTo(controlX, controlY, endX, endY);
-    ctx.stroke();
-
-    drawArrowHead(ctx, endX, endY, endAngle, stroke, 9 + scale * 2);
-    // Nudge the label clear of the curve it belongs to.
-    drawLabels(
-      ctx,
-      lines,
-      apexX + perpX * 12,
-      apexY + perpY * 12 - (bow === 0 ? 12 : 0),
-      labelColor,
-      colors,
-      fontSize,
-      fontFamily
+  // Fit everything drawn, labels included. When that makes the text too small to
+  // read, the second pass fits again with larger text.
+  let fontSize = FONT_SIZE;
+  let scale = 1;
+  let boxes: Box[] = [];
+  let minX = 0;
+  let maxX = 0;
+  let minY = 0;
+  let maxY = 0;
+  for (let pass = 0; pass < 2; pass += 1) {
+    fontSize = Math.max(FONT_SIZE, MIN_FONT_PX / scale);
+    ctx.font = `600 ${fontSize}px ${fontFamily}`;
+    boxes = edges.map(edge => labelBox(ctx, edge, positions, fontSize));
+    const { bounds } = layout;
+    minX = Math.min(bounds.minX - RADIUS - START_TAIL, ...boxes.map(b => b.left));
+    maxX = Math.max(bounds.maxX + RADIUS, ...boxes.map(b => b.left + b.width));
+    minY = Math.min(bounds.minY - RADIUS, ...boxes.map(b => b.top));
+    maxY = Math.max(bounds.maxY + RADIUS, ...boxes.map(b => b.top + b.height));
+    scale = Math.min(
+      (width - MARGIN * 2) / (maxX - minX),
+      (height - MARGIN * 2) / (maxY - minY),
+      MAX_SCALE
     );
   }
 
-  drawNodes(ctx, definition, layout, toScreen, radius, colors, state, scale, fontFamily);
+  ctx.save();
+  ctx.translate(width / 2, height / 2);
+  ctx.scale(scale, scale);
+  ctx.translate(-(minX + maxX) / 2, -(minY + maxY) / 2);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+
+  // Edges first so nodes sit on top of them.
+  edges.forEach((edge, i) => {
+    const from = positions[edge.from];
+    const to = positions[edge.to];
+    const isActive = edge.transitions.some(t => state.activeTransitions.has(t.id));
+    const stroke = isActive ? colors.accent : colors.text2;
+
+    ctx.lineWidth = isActive ? 2.4 : 1.4;
+    ctx.strokeStyle = stroke;
+    ctx.beginPath();
+
+    if (edge.selfLoop) {
+      const endX = from.x + RADIUS * 0.62;
+      const endY = from.y - RADIUS * 0.82;
+      const controlX = endX + RADIUS;
+      const controlY = from.y - LOOP_CONTROL;
+      ctx.moveTo(from.x - RADIUS * 0.62, endY);
+      ctx.bezierCurveTo(
+        from.x - RADIUS * 1.62, controlY, controlX, controlY, endX, endY
+      );
+      ctx.stroke();
+      drawArrowHead(ctx, endX, endY, Math.atan2(endY - controlY, endX - controlX), stroke, 10);
+    } else {
+      // Control point chosen so the quadratic passes through the apex at t=0.5.
+      const control = apexOf(from, to, edge.bow * 2);
+      const startAngle = Math.atan2(control.y - from.y, control.x - from.x);
+      const endAngle = Math.atan2(to.y - control.y, to.x - control.x);
+      const endX = to.x - Math.cos(endAngle) * (RADIUS + 3);
+      const endY = to.y - Math.sin(endAngle) * (RADIUS + 3);
+      ctx.moveTo(
+        from.x + Math.cos(startAngle) * RADIUS,
+        from.y + Math.sin(startAngle) * RADIUS
+      );
+      ctx.quadraticCurveTo(control.x, control.y, endX, endY);
+      ctx.stroke();
+      drawArrowHead(ctx, endX, endY, endAngle, stroke, 11);
+    }
+
+    drawLabels(
+      ctx,
+      edge.transitions.map(formatTransitionLabel),
+      boxes[i],
+      isActive ? colors.accent : colors.text,
+      colors,
+      fontSize
+    );
+  });
+
+  drawNodes(ctx, definition, positions, colors, state, fontSize, fontFamily);
+  ctx.restore();
 }

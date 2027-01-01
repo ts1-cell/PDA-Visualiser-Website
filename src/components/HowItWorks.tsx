@@ -15,7 +15,7 @@ export const HowItWorks: React.FC = () => {
         onClick={() => setOpen(!open)}
         aria-expanded={open}
       >
-        📖 How to Use
+        How to Use
         <span className="how-toggle-icon">{open ? '▲' : '▼'}</span>
       </button>
       {open && (

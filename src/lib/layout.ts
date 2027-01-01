@@ -33,7 +33,7 @@ export interface Layout {
 }
 
 const COLUMN_GAP = 190;
-const ROW_GAP = 130;
+const ROW_GAP = 155;
 
 /** Groups states into columns by BFS distance from the start state. */
 function rankStates(definition: PDADefinition): string[][] {

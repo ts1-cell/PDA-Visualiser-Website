@@ -52,7 +52,7 @@ function StackColumn({
             <span>{prettySymbol(symbol)}</span>
             {!compact && isTop && <span className="stack-tag text-accent">top</span>}
             {!compact && isBottom && !isTop && (
-              <span className="stack-tag text-cyan">bottom</span>
+              <span className="stack-tag">bottom</span>
             )}
           </div>
         );
@@ -107,7 +107,7 @@ export const StackPanel: React.FC<StackPanelProps> = ({
 
   if (trace === null || focus === null) {
     return (
-      <div className="viz-panel">
+      <div className="viz-panel stack-panel">
         <div className="viz-panel-header">
           <span className="viz-panel-title">Stack</span>
         </div>
@@ -121,10 +121,10 @@ export const StackPanel: React.FC<StackPanelProps> = ({
   if (single) {
     const node = trace.nodes[focus];
     return (
-      <div className="viz-panel">
+      <div className="viz-panel stack-panel">
         <div className="viz-panel-header">
           <span className="viz-panel-title">Stack</span>
-          <span className="text-cyan">Height: {node.config.stack.length}</span>
+          <span className="panel-stat">Height: {node.config.stack.length}</span>
         </div>
         <div className="viz-panel-content">
           <StackColumn
@@ -140,10 +140,10 @@ export const StackPanel: React.FC<StackPanelProps> = ({
   const hidden = frontier.length - shown.length;
 
   return (
-    <div className="viz-panel">
+    <div className="viz-panel stack-panel">
       <div className="viz-panel-header">
         <span className="viz-panel-title">Stacks</span>
-        <span className="text-cyan">
+        <span className="panel-stat">
           {frontier.length} branch{frontier.length === 1 ? '' : 'es'}
         </span>
       </div>

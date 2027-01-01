@@ -11,11 +11,14 @@ import { SPEED_MAX_MS, SPEED_MIN_MS } from '../hooks/usePDASimulation';
 interface PlaybackControlsProps {
   simulation: PDASimulation;
   disabled?: boolean;
+  /** Sits beside the buttons, or under them when there is no room. */
+  children?: React.ReactNode;
 }
 
 export const PlaybackControls: React.FC<PlaybackControlsProps> = ({
   simulation,
   disabled = false,
+  children,
 }) => {
   const {
     stepIndex,
@@ -54,7 +57,7 @@ export const PlaybackControls: React.FC<PlaybackControlsProps> = ({
           disabled={disabled || (lastStep === 0 && !isPlaying)}
           title="Play or pause (Space)"
         >
-          {isPlaying ? '⏸ Pause' : atEnd && lastStep > 0 ? '↻ Replay' : '▶ Play'}
+          {isPlaying ? '⏸\uFE0E Pause' : atEnd && lastStep > 0 ? '↻ Replay' : '▶\uFE0E Play'}
         </button>
         <button
           type="button"
@@ -72,7 +75,7 @@ export const PlaybackControls: React.FC<PlaybackControlsProps> = ({
           disabled={disabled || atEnd}
           title="Jump to the end of the run"
         >
-          ⏭ End
+          {'⏭\uFE0E End'}
         </button>
         <button
           type="button"
@@ -83,6 +86,7 @@ export const PlaybackControls: React.FC<PlaybackControlsProps> = ({
         >
           ↺ Reset
         </button>
+        {children}
       </div>
 
       <div className="playback-meters">

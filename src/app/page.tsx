@@ -95,7 +95,8 @@ export default function Home() {
     mode,
   });
 
-  const { trace, frontier, selectedBranch } = simulation;
+  const { trace, frontier, selectedBranch, stepIndex, lastStep } = simulation;
+  const atEnd = stepIndex >= lastStep;
 
   const loadExample = useCallback((key: string) => {
     const example = exampleByKey[key];
@@ -180,7 +181,12 @@ export default function Home() {
 
   // Diagram state: which nodes are active, which transitions fire to reach them.
   const activeStates = useMemo(
-    () => new Set(frontier.map(i => trace?.nodes[i].config.state ?? '')),
+    () =>
+      new Set(
+        frontier
+          .filter(i => trace?.nodes[i].status !== 'dead-end')
+          .map(i => trace?.nodes[i].config.state ?? '')
+      ),
     [trace, frontier]
   );
   const acceptedStates = useMemo(
@@ -227,7 +233,7 @@ export default function Home() {
           onClick={toggleTheme}
           aria-label="Toggle theme"
         >
-          {theme === 'dark' ? '☀' : '🌙'}
+          {theme === 'dark' ? '☀\uFE0E' : '☾'}
         </button>
       </header>
 
@@ -303,69 +309,39 @@ export default function Home() {
         </aside>
 
         <main className="main-content">
-          <div className="viz-panel">
-            <div className="viz-panel-header">
-              <span className="viz-panel-title">State Diagram</span>
-              <div className="mode-toggle">
-                <label>
-                  <input
-                    type="radio"
-                    value="dpda"
-                    checked={mode === 'dpda'}
-                    onChange={() => setMode('dpda')}
-                  />
-                  DPDA
-                </label>
-                <label>
-                  <input
-                    type="radio"
-                    value="npda"
-                    checked={mode === 'npda'}
-                    onChange={() => setMode('npda')}
-                  />
-                  NPDA
-                </label>
+          <div className="stage">
+            <div className="viz-panel">
+              <div className="viz-panel-header">
+                <span className="viz-panel-title">State Diagram</span>
+                <div className="mode-toggle">
+                  <label>
+                    <input
+                      type="radio"
+                      value="dpda"
+                      checked={mode === 'dpda'}
+                      onChange={() => setMode('dpda')}
+                    />
+                    DPDA
+                  </label>
+                  <label>
+                    <input
+                      type="radio"
+                      value="npda"
+                      checked={mode === 'npda'}
+                      onChange={() => setMode('npda')}
+                    />
+                    NPDA
+                  </label>
+                </div>
               </div>
-            </div>
-            {definition && (
-              <StateDiagram
-                definition={definition}
-                state={{ active: activeStates, accepted: acceptedStates, dead: deadStates, activeTransitions: activeTransitionIds }}
-                theme={theme}
-              />
-            )}
-          </div>
-
-          {/* An error disables Play, so the reason goes above the controls. Without
-              one, the controls sit right under the diagram they drive. */}
-          {hasErrors && analysis}
-
-          <div className="viz-panel">
-            <div className="viz-panel-header">
-              <span className="viz-panel-title">Simulation</span>
-              {trace && (
-                <span className={`verdict verdict-${trace.verdict}`}>
-                  {trace.verdict}
-                </span>
+              {definition && (
+                <StateDiagram
+                  definition={definition}
+                  state={{ active: activeStates, accepted: acceptedStates, dead: deadStates, activeTransitions: activeTransitionIds }}
+                  theme={theme}
+                />
               )}
             </div>
-            <div className="viz-panel-content">
-              <div className="input-row">
-                <input
-                  type="text"
-                  className="form-input"
-                  value={testInput}
-                  onChange={e => setTestInput(e.target.value)}
-                  placeholder="Type input string"
-                  aria-label="Input string"
-                />
-              </div>
-              <PlaybackControls simulation={simulation} disabled={hasErrors} />
-              {trace && <p className="sim-message">{trace.message}</p>}
-            </div>
-          </div>
-
-          <div className="viz-grid">
             <StackPanel
               trace={trace}
               frontier={frontier}
@@ -374,7 +350,42 @@ export default function Home() {
               onSelectBranch={simulation.selectBranch}
               initialStackSymbol={definition?.initialStackSymbol ?? null}
             />
-            <InputTape input={testInput} position={trace?.nodes[selectedBranch ?? 0].config.inputPosition ?? 0} />
+          </div>
+
+          <InputTape input={testInput} position={trace?.nodes[selectedBranch ?? 0].config.inputPosition ?? 0} />
+
+          {/* An error disables Play, so the reason goes above the controls. */}
+          {hasErrors && analysis}
+
+          <div className="viz-panel">
+            <div className="viz-panel-header">
+              <span className="viz-panel-title">Simulation</span>
+              {trace && (
+                <span className={`verdict${atEnd ? ` verdict-${trace.verdict}` : ''}`}>
+                  {atEnd ? trace.verdict : stepIndex === 0 ? 'ready' : 'running'}
+                </span>
+              )}
+            </div>
+            <div className="viz-panel-content">
+              <PlaybackControls simulation={simulation} disabled={hasErrors}>
+                <label className="input-row">
+                  <span>Input</span>
+                  <input
+                    type="text"
+                    className="form-input"
+                    value={testInput}
+                    onChange={e => setTestInput(e.target.value)}
+                    placeholder="Type input string"
+                    aria-label="Input string"
+                  />
+                </label>
+              </PlaybackControls>
+              {trace && (
+                <p className="sim-message">
+                  {atEnd ? trace.message : 'Play or step to the end to see the result.'}
+                </p>
+              )}
+            </div>
           </div>
 
           {!hasErrors && analysis}

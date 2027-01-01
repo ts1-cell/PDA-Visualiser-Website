@@ -32,7 +32,6 @@ const COLOR_KEYS: Array<keyof DiagramColors> = [
   'surface',
   'green',
   'red',
-  'cyan',
 ];
 
 /** Reads the live palette so the canvas matches the active theme. */

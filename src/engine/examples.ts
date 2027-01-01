@@ -38,7 +38,7 @@ export interface Example {
 const balanced: Example = {
   key: 'balanced',
   mode: 'dpda',
-  description: 'Balanced parentheses',
+  description: 'every ( has a matching )',
   testString: '(())',
   alsoTry: ['()()', '(()', ''],
   definition: {
@@ -167,7 +167,7 @@ const evenPalindrome: Example = {
 const aibjck: Example = {
   key: 'aibjck',
   mode: 'npda',
-  description: 'aⁱbʲcᵏ where i=j or j=k',
+  description: 'guesses which pair of counts to match',
   testString: 'aabbc',
   alsoTry: ['abbcc', 'abbc', 'aabbcc', 'abc'],
   definition: {
